@@ -40,18 +40,18 @@ router.get("/history", async (req, res, next) => {
   }
 });
 
-// Manually trigger notification check
-router.post("/trigger", async (req, res, next) => {
-  try {
-    await notificationService.processWeatherBasedReminders();
+// // Manually trigger notification check
+// router.post("/trigger", async (req, res, next) => {
+//   try {
+//     await notificationService.processWeatherBasedReminders();
 
-    res.status(200).json({
-      status: "success",
-      message: "Notification processing triggered successfully",
-    });
-  } catch (error) {
-    next(error);
-  }
-});
+//     res.status(200).json({
+//       status: "success",
+//       message: "Notification processing triggered successfully",
+//     });
+//   } catch (error) {
+//     next(error);
+//   }
+// });
 
-module.exports = router;
+export default router;
