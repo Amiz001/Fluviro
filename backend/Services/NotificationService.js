@@ -1,6 +1,6 @@
-import Reminder  from "../models/Reminder.js";
-import NotificationLog  from "../models/NotificationLog.js";
-import * as WeatherService from "./WeatherService.js";
+import Reminder from "../models/Reminder.js";
+import NotificationLog from "../models/NotificationLog.js";
+import WeatherService from "./WeatherService.js";
 
 class NotificationService {
   // Process weather-based reminders
@@ -27,7 +27,7 @@ class NotificationService {
   async checkAndTriggerReminder(reminder) {
     try {
       // Get weather data (this will use cache if available)
-      const tomorrowForecast = await weatherService.getTomorrowForecast(
+      const tomorrowForecast = await WeatherService.getTomorrowForecast(
         process.env.DEFAULT_LOCATION,
       );
 
@@ -97,4 +97,4 @@ class NotificationService {
   }
 }
 
-module.exports = new NotificationService();
+export default new NotificationService();

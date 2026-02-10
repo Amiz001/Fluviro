@@ -1,10 +1,8 @@
-import weatherService from "../services/weatherService.js";
+import weatherService from "../Services/WeatherService.js";
 import WeatherCache from "../models/WeatherCache.js";
 
-
-
 // Get current weather
-exports.getCurrentWeather = async (req, res, next) => {
+export const getCurrentWeather = async (req, res, next) => {
   try {
     const location = req.query.location || process.env.DEFAULT_LOCATION;
 
@@ -43,7 +41,7 @@ exports.getCurrentWeather = async (req, res, next) => {
 };
 
 // Get weather forecast
-exports.getWeatherForecast = async (req, res, next) => {
+export const getWeatherForecast = async (req, res, next) => {
   try {
     const location = req.query.location || process.env.DEFAULT_LOCATION;
     const days = parseInt(req.query.days) || 5;

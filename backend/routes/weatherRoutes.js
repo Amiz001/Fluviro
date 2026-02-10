@@ -1,8 +1,11 @@
-import express  from "express";
+import express from "express";
 const router = express.Router();
-import weatherController from "../controllers/weatherController.js";
+import {
+  getCurrentWeather,
+  getWeatherForecast,
+} from "../controllers/weatherController.js";
 
-router.get("/current", weatherController.getCurrentWeather);
-router.get("/forecast", weatherController.getWeatherForecast);
+router.get("/current", getCurrentWeather);
+router.get("/forecast", getWeatherForecast);
 
 export default router;
