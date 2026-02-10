@@ -37,6 +37,5 @@ const weatherCacheSchema = new mongoose.Schema(
 
 // TTL index - automatically delete expired documents
 weatherCacheSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
-
 const WeatherCache = mongoose.model("TeamRequest", weatherCacheSchema);
 export default WeatherCache;
