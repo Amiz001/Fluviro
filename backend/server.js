@@ -6,6 +6,7 @@ import connectDB from "./config/db.js";
 import reminderRoutes from "./routes/ReminderRoutes.js";
 import weatherRoutes from "./routes/weatherRoutes.js";
 import notificationRoutes from "./routes/notificationRoutes.js";
+
 dotenv.config();
 connectDB();
 
