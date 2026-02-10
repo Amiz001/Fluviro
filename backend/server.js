@@ -2,7 +2,8 @@ import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
 import connectDB from "./config/db.js"; 
-
+import reminderRoutes from "./routes/ReminderRoutes.js"
+import weatherRoutes from  "./routes/notificationRoutes.js"
 dotenv.config();
 connectDB();
 
@@ -15,7 +16,9 @@ app.use(express.json());
 
 //For the route registration, we use the app.use() method to specify the base URL for each set of routes.
 // EX : app.use("/api/users", userRoutes);
-
+app.use("/api/reminders", reminderRoutes);
+app.use("/api/weather", weatherRoutes);
+app.use("/api/notifications", notificationRoutes);
 
 const PORT = process.env.PORT || 8070;
 app.listen(PORT, () =>
