@@ -1,6 +1,6 @@
 import Reminder  from "../models/Reminder.js";
 import NotificationLog  from "../models/NotificationLog.js";
-import WeatherService  from "./WeatherService.js";
+import * as WeatherService from "./WeatherService.js";
 
 class NotificationService {
   // Process weather-based reminders

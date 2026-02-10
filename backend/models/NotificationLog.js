@@ -1,4 +1,4 @@
-const mongoose = require("mongoose");
+import mongoose from "mongoose";
 
 const notificationLogSchema = new mongoose.Schema(
   {
@@ -45,4 +45,4 @@ const notificationLogSchema = new mongoose.Schema(
 
 notificationLogSchema.index({ userId: 1, sentAt: -1 });
 
-module.exports = mongoose.model("NotificationLog", notificationLogSchema);
+export default mongoose.model("NotificationLog", notificationLogSchema);

@@ -1,8 +1,8 @@
-import Reminder from "../models/Reminder.js"
+import Reminder from "../models/Reminder.js";
 import { validationResult } from "express-validator";
 
 //Create new Reminder
-exports.createReminder = async (req, res, next) => {
+export const createReminder = async (req, res, next) => {
   try {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
@@ -39,7 +39,7 @@ exports.createReminder = async (req, res, next) => {
 };
 
 // Read all reminders
-exports.getAllReminders = async (req, res, next) => {
+export const getAllReminders = async (req, res, next) => {
   try {
     const { user_id, is_active, reminder_type } = req.query;
 
@@ -74,7 +74,7 @@ exports.getAllReminders = async (req, res, next) => {
 };
 
 // Read a one reminder
-exports.getReminderById = async (req, res, next) => {
+export const getReminderById = async (req, res, next) => {
   try {
     const reminder = await Reminder.findById(req.params.id);
 
@@ -109,7 +109,7 @@ exports.getReminderById = async (req, res, next) => {
 };
 
 // Update reminder
-exports.updateReminder = async (req, res, next) => {
+export const updateReminder = async (req, res, next) => {
   try {
     const updateData = {};
 
@@ -151,7 +151,7 @@ exports.updateReminder = async (req, res, next) => {
 };
 
 // // PATCH - Toggle reminder status
-// exports.toggleReminderStatus = async (req, res, next) => {
+// export const toggleReminderStatus = async (req, res, next) => {
 //   try {
 //     const reminder = await Reminder.findById(req.params.id);
 
@@ -179,7 +179,7 @@ exports.updateReminder = async (req, res, next) => {
 // };
 
 // Delete reminder
-exports.deleteReminder = async (req, res, next) => {
+export const deleteReminder = async (req, res, next) => {
   try {
     const reminder = await Reminder.findByIdAndDelete(req.params.id);
 
@@ -199,4 +199,3 @@ exports.deleteReminder = async (req, res, next) => {
     next(error);
   }
 };
-

@@ -62,4 +62,4 @@ const reminderSchema = new mongoose.Schema(
 reminderSchema.index({ userId: 1, isActive: 1 });
 reminderSchema.index({ reminderType: 1, isActive: 1 });
 
-module.exports = mongoose.model("Reminder", reminderSchema);
+export default mongoose.model("Reminder", reminderSchema);
