@@ -1,5 +1,5 @@
 import express from "express"
-import notificationService from "../Services/NotificationService"
+import notificationService from "../Services/NotificationService.js"
 const router = express.Router();
 
 

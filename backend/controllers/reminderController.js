@@ -1,4 +1,4 @@
-import Reminder from "../models/Reminder"
+import Reminder from "../models/Reminder.js"
 import { validationResult } from "express-validator";
 
 //Create new Reminder

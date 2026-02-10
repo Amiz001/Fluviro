@@ -1,5 +1,5 @@
 import axios  from "axios";
-import WeatherCache  from "../models/WeatherCache";
+import WeatherCache  from "../models/WeatherCache.js";
 
 class WeatherService {
   constructor() {

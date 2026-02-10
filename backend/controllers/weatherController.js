@@ -1,5 +1,5 @@
-import weatherService from "../services/weatherService";
-import WeatherCache from "../models/WeatherCache";
+import weatherService from "../services/weatherService.js";
+import WeatherCache from "../models/WeatherCache.js";
 
 
 
