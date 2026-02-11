@@ -18,7 +18,7 @@ const weatherCacheSchema = new mongoose.Schema(
     rainfallProbability: {
       type: Number,
     },
-    // Stores full forecast result object (null for current weather entries)
+  
     forecastData: {
       type: Object,
       default: null,
@@ -27,7 +27,7 @@ const weatherCacheSchema = new mongoose.Schema(
       type: Date,
       default: Date.now,
     },
-    // MongoDB TTL index: document is automatically deleted after this time
+
     expiresAt: {
       type: Date,
       required: true,
@@ -38,7 +38,7 @@ const weatherCacheSchema = new mongoose.Schema(
   },
 );
 
-// MongoDB automatically deletes documents when expiresAt is reached
+
 weatherCacheSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
 export default mongoose.model("WeatherCache", weatherCacheSchema);
