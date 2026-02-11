@@ -2,7 +2,7 @@ import Reminder from "../models/Reminder.js";
 import { validationResult } from "express-validator";
 
 //Create new Reminder
-export const createReminder = async (req, res, next) => {
+const createReminder = async (req, res, next) => {
   try {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
@@ -39,7 +39,7 @@ export const createReminder = async (req, res, next) => {
 };
 
 // Read all reminders
-export const getAllReminders = async (req, res, next) => {
+const getAllReminders = async (req, res, next) => {
   try {
     const { user_id, is_active, reminder_type } = req.query;
 
@@ -74,7 +74,7 @@ export const getAllReminders = async (req, res, next) => {
 };
 
 // Read a one reminder
-export const getReminderById = async (req, res, next) => {
+const getReminderById = async (req, res, next) => {
   try {
     const reminder = await Reminder.findById(req.params.id);
 
@@ -109,7 +109,7 @@ export const getReminderById = async (req, res, next) => {
 };
 
 // Update reminder
-export const updateReminder = async (req, res, next) => {
+const updateReminder = async (req, res, next) => {
   try {
     const updateData = {};
 
@@ -150,36 +150,8 @@ export const updateReminder = async (req, res, next) => {
   }
 };
 
-// // PATCH - Toggle reminder status
-// export const toggleReminderStatus = async (req, res, next) => {
-//   try {
-//     const reminder = await Reminder.findById(req.params.id);
-
-//     if (!reminder) {
-//       return res.status(404).json({
-//         status: "error",
-//         message: "Reminder not found",
-//       });
-//     }
-
-//     reminder.isActive = req.body.is_active;
-//     await reminder.save();
-
-//     res.status(200).json({
-//       status: "success",
-//       message: `Reminder ${reminder.isActive ? "enabled" : "disabled"}`,
-//       data: {
-//         reminder_id: reminder._id,
-//         is_active: reminder.isActive,
-//       },
-//     });
-//   } catch (error) {
-//     next(error);
-//   }
-// };
-
 // Delete reminder
-export const deleteReminder = async (req, res, next) => {
+const deleteReminder = async (req, res, next) => {
   try {
     const reminder = await Reminder.findByIdAndDelete(req.params.id);
 
@@ -198,4 +170,13 @@ export const deleteReminder = async (req, res, next) => {
   } catch (error) {
     next(error);
   }
+};
+
+// Export as default object
+export default {
+  createReminder,
+  getAllReminders,
+  getReminderById,
+  updateReminder,
+  deleteReminder,
 };
