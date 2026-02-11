@@ -2,7 +2,7 @@ import Reminder from "../models/Reminder.js";
 import { validationResult } from "express-validator";
 import mongoose from "mongoose";
 
-// ─── Create Reminder ───────────────────────────────────────────────────────────
+
 const createReminder = async (req, res, next) => {
   try {
     const errors = validationResult(req);
@@ -10,7 +10,7 @@ const createReminder = async (req, res, next) => {
       return res.status(400).json({ status: "error", errors: errors.array() });
     }
 
-    // Validate and convert userId to ObjectId
+
     let userId;
     try {
       userId = new mongoose.Types.ObjectId(req.body.user_id);
@@ -47,7 +47,6 @@ const createReminder = async (req, res, next) => {
   }
 };
 
-// ─── Get All Reminders ─────────────────────────────────────────────────────────
 const getAllReminders = async (req, res, next) => {
   try {
     const { user_id, is_active, reminder_type } = req.query;
@@ -74,6 +73,7 @@ const getAllReminders = async (req, res, next) => {
       status: "success",
       total_count: reminders.length,
       data: reminders.map((r) => ({
+        user_id: r.userId,
         reminder_id: r._id,
         title: r.title,
         reminder_type: r.reminderType,
@@ -92,7 +92,6 @@ const getAllReminders = async (req, res, next) => {
   }
 };
 
-// ─── Get Reminder By ID ────────────────────────────────────────────────────────
 const getReminderById = async (req, res, next) => {
   try {
     if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
@@ -111,6 +110,7 @@ const getReminderById = async (req, res, next) => {
     res.status(200).json({
       status: "success",
       data: {
+        user_id: r.userId,
         reminder_id: reminder._id,
         user_id: reminder.userId,
         title: reminder.title,
@@ -132,7 +132,7 @@ const getReminderById = async (req, res, next) => {
   }
 };
 
-// ─── Update Reminder ───────────────────────────────────────────────────────────
+
 const updateReminder = async (req, res, next) => {
   try {
     if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
@@ -179,7 +179,6 @@ const updateReminder = async (req, res, next) => {
   }
 };
 
-// ─── Delete Reminder ───────────────────────────────────────────────────────────
 const deleteReminder = async (req, res, next) => {
   try {
     if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
