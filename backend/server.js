@@ -3,7 +3,7 @@ import cors from "cors";
 import dotenv from "dotenv";
 import connectDB from "./config/db.js";
 
-import reminderRoutes from "./routes/ReminderRoutes.js";
+import reminderRoutes from "./routes/reminderRoutes.js";
 import weatherRoutes from "./routes/weatherRoutes.js";
 import notificationRoutes from "./routes/notificationRoutes.js";
 

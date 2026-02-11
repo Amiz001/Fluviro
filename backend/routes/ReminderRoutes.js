@@ -1,10 +1,7 @@
 import express from "express";
 const router = express.Router();
 import  reminderController from "../controllers/reminderController.js";
-import {
-  createReminderValidation,
-  updateReminderValidation,
-} from "../middleware/reminderValidation.js";
+import {createReminderValidation,updateReminderValidation} from "../middlewares/reminderValidation.js";
 
 // Routes
 router.post("/", createReminderValidation,reminderController.createReminder);
