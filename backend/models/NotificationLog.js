@@ -29,7 +29,7 @@ const notificationLogSchema = new mongoose.Schema(
       enum: ["pending", "sent", "failed"],
       default: "sent",
     },
-    // Weather condition at the time this notification was sent (null for scheduled)
+
     weatherConditionAtSend: {
       type: String,
       default: null,
