@@ -42,7 +42,7 @@ const reminderSchema = new mongoose.Schema(
       default: [],
     },
     isActive: {
-      type: Boolean,
+      type: Boolean, //if reminder act or disab
       default: true,
     },
     lastTriggeredAt: {
@@ -59,7 +59,7 @@ const reminderSchema = new mongoose.Schema(
 );
 
 
-reminderSchema.index({ userId: 1, isActive: 1 });
+reminderSchema.index({ userId: 1, isActive: 1 });//make the compound index for uid and isactive
 reminderSchema.index({ reminderType: 1, isActive: 1 });
 
 export default mongoose.model("Reminder", reminderSchema);
