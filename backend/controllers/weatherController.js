@@ -1,57 +1,69 @@
 import weatherService from "../Services/WeatherService.js";
 import WeatherCache from "../models/WeatherCache.js";
 
-// Get current weather
 export const getCurrentWeather = async (req, res, next) => {
   try {
     const location = req.query.location || process.env.DEFAULT_LOCATION;
 
-    // Check cache first
-    const cachedWeather = await WeatherCache.findOne({
+    const cached = await WeatherCache.find({
       location: location,
       expiresAt: { $gt: new Date() },
-    }).sort({ fetchedAt: -1 });
+      temperature: { $ne: null },
+    })
+      .sort({ fetchedAt: -1 })
+      .limit(1)
+      .then((res) => res[0] || null);
 
-    if (cachedWeather) {
+    if (cached) {
       return res.status(200).json({
         status: "success",
         source: "cache",
         data: {
-          location: cachedWeather.location,
-          temperature: cachedWeather.temperature,
-          humidity: cachedWeather.humidity,
-          weather_condition: cachedWeather.weatherCondition,
-          rainfall_probability: cachedWeather.rainfallProbability,
-          fetched_at: cachedWeather.fetchedAt,
+          location: cached.location,
+          temperature: cached.temperature,
+          humidity: cached.humidity,
+          weather_condition: cached.weatherCondition,
+          rainfall_probability: cached.rainfallProbability,
+          fetched_at: cached.fetchedAt,
         },
       });
     }
 
-    // Fetch from API if not cached
     const weatherData = await weatherService.getCurrentWeather(location);
-
-    res.status(200).json({
-      status: "success",
-      source: "api",
-      data: weatherData,
-    });
+    res
+      .status(200)
+      .json({ status: "success", source: "api", data: weatherData });
   } catch (error) {
     next(error);
   }
 };
 
-// Get weather forecast
 export const getWeatherForecast = async (req, res, next) => {
   try {
     const location = req.query.location || process.env.DEFAULT_LOCATION;
     const days = parseInt(req.query.days) || 5;
 
-    const forecast = await weatherService.getWeatherForecast(location, days);
+    const cached = await WeatherCache.find({
+      location: location,
+      expiresAt: { $gt: new Date() },
+      forecastData: { $exists: true, $ne: null },
+    })
+      .sort({ fetchedAt: -1 })
+      .limit(1)
+      .then((res) => res[0] || null);
 
-    res.status(200).json({
-      status: "success",
-      data: forecast,
-    });
+    if (cached) {
+      return res
+        .status(200)
+        .json({
+          status: "success",
+          source: "cache",
+          data: cached.forecastData,
+        });
+    }
+
+    const forecast = await weatherService.getWeatherForecast(location, days);
+    res.status(200).json({ status: "success", source: "api", data: forecast });
   } catch (error) {
     next(error);
   }

@@ -2,6 +2,7 @@ import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
 import connectDB from "./config/db.js";
+import { startScheduler } from "./scheduler/Scheduler.js";
 
 import reminderRoutes from "./routes/reminderRoutes.js";
 import weatherRoutes from "./routes/weatherRoutes.js";
@@ -23,4 +24,6 @@ app.use("/api/weather", weatherRoutes);
 app.use("/api/notifications", notificationRoutes);
 
 const PORT = process.env.PORT || 8070;
-app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+app.listen(PORT, () => {console.log(`Server running on port ${PORT}`);
+ startScheduler();}
+);

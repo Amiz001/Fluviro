@@ -21,13 +21,22 @@ const reminderSchema = new mongoose.Schema(
       type: String,
       required: true,
     },
+    // Used when reminderType is "weather_based"
     triggerCondition: {
       type: String,
-      enum: ["rainy", "sunny", "cloudy", "hot", "specific_time"],
+      enum: ["rainy", "sunny", "cloudy", "high_temperature"],
     },
+    // Used when triggerCondition is "high_temperature" (e.g. 35 means "above 35°C")
+    temperatureThreshold: {
+      type: Number,
+      min: -50,
+      max: 60,
+    },
+    // Used when reminderType is "scheduled" — format: "HH:MM"
     scheduledTime: {
       type: String,
     },
+    // Which days to repeat — empty array means every day
     repeatDays: {
       type: [String],
       enum: [
@@ -42,7 +51,7 @@ const reminderSchema = new mongoose.Schema(
       default: [],
     },
     isActive: {
-      type: Boolean, //if reminder act or disab
+      type: Boolean,
       default: true,
     },
     lastTriggeredAt: {
@@ -58,8 +67,7 @@ const reminderSchema = new mongoose.Schema(
   },
 );
 
-
-reminderSchema.index({ userId: 1, isActive: 1 });//make the compound index for uid and isactive
+reminderSchema.index({ userId: 1, isActive: 1 });
 reminderSchema.index({ reminderType: 1, isActive: 1 });
 
 export default mongoose.model("Reminder", reminderSchema);

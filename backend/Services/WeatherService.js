@@ -2,15 +2,20 @@ import axios from "axios";
 import WeatherCache from "../models/WeatherCache.js";
 
 class WeatherService {
-  constructor() {
-    this.apiKey = process.env.OPENWEATHER_API_KEY;
-    this.baseUrl = process.env.OPENWEATHER_BASE_URL;
-    this.cacheDuration = parseInt(process.env.WEATHER_CACHE_DURATION) || 600000;
+  // Getters instead of constructor — reads env vars lazily after dotenv has loaded
+  get apiKey() {
+    return process.env.OPENWEATHER_API_KEY;
+  }
+  get baseUrl() {
+    return process.env.OPENWEATHER_BASE_URL;
+  }
+  get cacheDuration() {
+    return parseInt(process.env.WEATHER_CACHE_DURATION) || 600000;
   }
 
-  // Map OpenWeatherMap conditions to our simplified conditions
+  // Maps OpenWeatherMap condition names to our simplified set
   mapWeatherCondition(openWeatherMain) {
-    const conditionMap = {
+    const map = {
       Clear: "sunny",
       Clouds: "cloudy",
       Rain: "rainy",
@@ -19,41 +24,68 @@ class WeatherService {
       Snow: "rainy",
       Mist: "cloudy",
       Fog: "cloudy",
+      Haze: "cloudy",
     };
-
-    return conditionMap[openWeatherMain] || "cloudy";
+    return map[openWeatherMain] || "cloudy";
   }
 
-  // Get current weather
+  // ─── Get current weather ───────────────────────────────────────────────────
+  // Checks cache first. Only calls OpenWeather API on cache miss.
   async getCurrentWeather(location) {
     try {
+      // Check cache — use find+sort+limit (findOne+sort has issues in some Mongoose versions)
+      const cached = await WeatherCache.find({
+        location: location,
+        expiresAt: { $gt: new Date() },
+        temperature: { $ne: null }, // temperature: null means it's a forecast entry
+      })
+        .sort({ fetchedAt: -1 })
+        .limit(1)
+        .then((res) => res[0] || null);
+
+      if (cached) {
+        console.log(`[Weather] Cache hit for "${location}"`);
+        return {
+          location: cached.location,
+          temperature: cached.temperature,
+          humidity: cached.humidity,
+          weather_condition: cached.weatherCondition,
+          rainfall_probability: cached.rainfallProbability || 0,
+          description: "from cache",
+          fetched_at: cached.fetchedAt,
+        };
+      }
+
+      // Cache miss — fetch from OpenWeather API
+      console.log(`[Weather] Cache miss — calling API for "${location}"`);
       const response = await axios.get(`${this.baseUrl}/weather`, {
-        params: {
-          q: location,
-          appid: this.apiKey,
-          units: "metric",
-        },
+        params: { q: location, appid: this.apiKey, units: "metric" },
       });
 
       const data = response.data;
       const weatherCondition = this.mapWeatherCondition(data.weather[0].main);
+      const temperature = data.main.temp;
+      const expiresAt = new Date(Date.now() + this.cacheDuration);
 
       // Save to cache
-      const expiresAt = new Date(Date.now() + this.cacheDuration);
       await WeatherCache.create({
         location: location,
-        temperature: data.main.temp,
+        temperature: temperature,
         humidity: data.main.humidity,
         weatherCondition: weatherCondition,
         rainfallProbability: data.clouds?.all || 0,
-        forecastData: data,
+        forecastData: null,
         fetchedAt: new Date(),
         expiresAt: expiresAt,
       });
 
+      console.log(
+        `[Weather] API result: ${weatherCondition}, ${temperature}°C`,
+      );
+
       return {
         location: location,
-        temperature: data.main.temp,
+        temperature: temperature,
         humidity: data.main.humidity,
         weather_condition: weatherCondition,
         rainfall_probability: data.clouds?.all || 0,
@@ -65,27 +97,40 @@ class WeatherService {
     }
   }
 
-  // Get weather forecast
+  // ─── Get weather forecast ──────────────────────────────────────────────────
   async getWeatherForecast(location, days = 5) {
     try {
+      // Check cache first
+      const cached = await WeatherCache.find({
+        location: location,
+        expiresAt: { $gt: new Date() },
+        forecastData: { $exists: true, $ne: null },
+      })
+        .sort({ fetchedAt: -1 })
+        .limit(1)
+        .then((res) => res[0] || null);
+
+      if (cached) {
+        console.log(`[Weather] Forecast cache hit for "${location}"`);
+        return cached.forecastData;
+      }
+
+      // Cache miss — fetch from API
+      console.log(`[Weather] Fetching forecast for "${location}"`);
       const response = await axios.get(`${this.baseUrl}/forecast`, {
         params: {
           q: location,
           appid: this.apiKey,
           units: "metric",
-          cnt: days * 8, // 8 forecasts per day (3-hour intervals)
+          cnt: days * 8, // 8 data points per day (3-hour intervals)
         },
       });
 
-      const forecastList = response.data.list;
-
-      // Group by date
       const dailyForecast = [];
       const processedDates = new Set();
 
-      forecastList.forEach((item) => {
+      response.data.list.forEach((item) => {
         const date = item.dt_txt.split(" ")[0];
-
         if (!processedDates.has(date)) {
           processedDates.add(date);
           dailyForecast.push({
@@ -93,25 +138,33 @@ class WeatherService {
             temperature: item.main.temp,
             weather_condition: this.mapWeatherCondition(item.weather[0].main),
             description: item.weather[0].description,
-            rainfall_probability: item.pop * 100, // Probability of precipitation
+            rainfall_probability: item.pop * 100,
           });
         }
       });
 
-      return {
+      const result = {
         location: location,
         forecast: dailyForecast.slice(0, days),
         fetched_at: new Date(),
       };
+
+      // Save to cache
+      await WeatherCache.create({
+        location: location,
+        temperature: null,
+        humidity: null,
+        weatherCondition: null,
+        rainfallProbability: null,
+        forecastData: result,
+        fetchedAt: new Date(),
+        expiresAt: new Date(Date.now() + this.cacheDuration),
+      });
+
+      return result;
     } catch (error) {
       throw new Error(`Weather Forecast API Error: ${error.message}`);
     }
-  }
-
-  // Get tomorrow's forecast
-  async getTomorrowForecast(location) {
-    const forecast = await this.getWeatherForecast(location, 2);
-    return forecast.forecast[1]; // Tomorrow's forecast
   }
 }
 
