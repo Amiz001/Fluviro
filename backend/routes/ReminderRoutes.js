@@ -1,6 +1,6 @@
 import express from "express";
 const router = express.Router();
-import * as reminderController from "../controllers/reminderController.js";
+import  reminderController from "../controllers/reminderController.js";
 import { body } from "express-validator";
 
 // // Validation middleware
