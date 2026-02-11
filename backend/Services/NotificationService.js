@@ -3,112 +3,166 @@ import NotificationLog from "../models/NotificationLog.js";
 import WeatherService from "./WeatherService.js";
 
 class NotificationService {
-  // ─────────────────────────────────────────────────────────────────────────
-  // WEATHER-BASED REMINDERS
-  // Called every 30 minutes by the scheduler.
-  //
-  // KEY FIX: Weather is fetched ONCE before the loop.
-  // Previously, weather was fetched inside the loop — 5 reminders = 5 API calls.
-  // Now it's 1 API call regardless of how many reminders exist.
-  // ─────────────────────────────────────────────────────────────────────────
+  /* ===============================
+     WEATHER BASED REMINDERS
+     Rule: Trigger ONLY if reminderTime is within next 6 hours
+     AND weather condition matches forecast
+  =============================== */
   async processWeatherReminders() {
-    console.log(`\n[Weather Check] ${new Date().toISOString()}`);
+    console.log(`\n[Weather Reminder] Checking at ${new Date().toISOString()}`);
 
-    // Step 1: Get all active weather-based reminders
+    const now = new Date();
+    const sixHoursLater = new Date(now.getTime() + 6 * 60 * 60 * 1000);
+
+    // 🚨 FIX: Only get reminders with reminderTime in the next 6 hours
     const reminders = await Reminder.find({
       isActive: true,
       reminderType: "weather_based",
+      reminderTime: {
+        $gte: now,
+        $lte: sixHoursLater,
+      },
     });
 
     if (reminders.length === 0) {
-      console.log("[Weather Check] No active weather-based reminders.");
+      console.log("[Weather Reminder] No reminders due in next 6 hours");
       return;
     }
 
     console.log(
-      `[Weather Check] Found ${reminders.length} weather-based reminders`,
+      `[Weather Reminder] Found ${reminders.length} reminders in 6h window`,
     );
 
-    // Step 2: Fetch current weather ONCE — reused for all reminders below
-    let weather;
-    try {
-      weather = await WeatherService.getCurrentWeather(
-        process.env.DEFAULT_LOCATION || "London",
-      );
-      console.log(
-        `[Weather Check] Current: ${weather.weather_condition}, ${weather.temperature}°C`,
-      );
-    } catch (error) {
-      console.error(
-        `[Weather Check] Could not fetch weather: ${error.message}`,
-      );
-      return; // Can't check without weather data
-    }
-
-    // Step 3: Check each reminder against the fetched weather
     for (const reminder of reminders) {
-      await this.checkWeatherReminder(reminder, weather);
+      await this.checkWeatherReminder(reminder);
     }
   }
 
-  // Checks a single weather reminder against already-fetched weather data
-  async checkWeatherReminder(reminder, weather) {
-    let shouldTrigger = false;
+  async checkWeatherReminder(reminder) {
+    try {
+      // Get forecast
+      const forecast = await WeatherService.getWeatherForecast(
+        process.env.DEFAULT_LOCATION || "London",
+        1,
+      );
 
-    switch (reminder.triggerCondition) {
-      case "rainy":
-        shouldTrigger = weather.weather_condition === "rainy";
-        break;
-      case "sunny":
-        shouldTrigger = weather.weather_condition === "sunny";
-        break;
-      case "cloudy":
-        shouldTrigger = weather.weather_condition === "cloudy";
-        break;
-      case "high_temperature":
-        // Triggers if current temperature is at or above the user's threshold
-        if (reminder.temperatureThreshold !== undefined) {
-          shouldTrigger = weather.temperature >= reminder.temperatureThreshold;
-        }
-        break;
-      default:
+      if (!forecast?.forecast?.length) {
         console.log(
-          `[Weather Check] Unknown condition: ${reminder.triggerCondition}`,
+          `[Weather Reminder] No forecast data for "${reminder.title}"`,
         );
         return;
-    }
+      }
 
-    if (!shouldTrigger) {
-      console.log(
-        `[Weather Check] "${reminder.title}" — no match (${reminder.triggerCondition} vs ${weather.weather_condition})`,
+      // 🚨 FIX: Find forecast for EXACT reminder time
+      const reminderTime = new Date(reminder.reminderTime);
+
+      // Find closest forecast entry to reminder time
+      let closestEntry = null;
+      let smallestDiff = Infinity;
+
+      forecast.forecast.forEach((entry) => {
+        if (entry.dateObj) {
+          const diff = Math.abs(entry.dateObj - reminderTime);
+          if (diff < smallestDiff) {
+            smallestDiff = diff;
+            closestEntry = entry;
+          }
+        }
+      });
+
+      if (!closestEntry) {
+        console.log(
+          `[Weather Reminder] No matching forecast for "${reminder.title}"`,
+        );
+        return;
+      }
+
+      // Check if condition matches
+      const matches = this.weatherConditionMatches(reminder, closestEntry);
+
+      if (!matches) {
+        console.log(
+          `[Weather Reminder] "${reminder.title}" - condition not met ` +
+            `(${reminder.triggerCondition} vs ${closestEntry.weather_condition}, ${closestEntry.temperature}°C)`,
+        );
+        return;
+      }
+
+      // Check rate limiting
+      if (this.triggeredRecently(reminder)) {
+        console.log(
+          `[Weather Reminder] "${reminder.title}" - triggered in last hour, skipping`,
+        );
+        return;
+      }
+
+      // ✅ TRIGGER NOTIFICATION
+      console.log(`[Weather Reminder] ✅ TRIGGERED: "${reminder.title}"`);
+
+      const message = this.getWeatherMessage(
+        reminder.triggerCondition,
+        closestEntry,
       );
-      return;
-    }
 
-    // Prevent the same reminder firing more than once per hour
-    if (this.triggeredRecently(reminder)) {
-      console.log(
-        `[Weather Check] "${reminder.title}" — already triggered within the last hour, skipping`,
+      await this.sendNotification(
+        reminder,
+        closestEntry.weather_condition,
+        message,
       );
-      return;
+    } catch (error) {
+      console.error(`[Weather Reminder] Error: ${error.message}`);
     }
-
-    console.log(`[Weather Check] ✅ TRIGGERED: "${reminder.title}"`);
-    await this.sendNotification(reminder, weather.weather_condition);
   }
 
-  // ─────────────────────────────────────────────────────────────────────────
-  // SCHEDULED REMINDERS
-  // Called every minute by the scheduler.
-  // Fires reminders whose scheduledTime matches HH:MM right now,
-  // and whose repeatDays includes today (or has no repeat days set).
-  // ─────────────────────────────────────────────────────────────────────────
-  async processScheduledReminders() {
-    const now = new Date();
-    const currentTime = this.formatTime(now); // "HH:MM"
-    const currentDay = this.getDayName(now); // "monday", "tuesday", etc.
+  getWeatherMessage(condition, forecastEntry) {
+    switch (condition) {
+      case "rainy":
+        return "It may rain in the next few hours.";
+      case "sunny":
+        return "It will be sunny at your reminder time.";
+      case "cloudy":
+        return "Cloudy conditions expected.";
+      case "high_temperature":
+        return `Temperature will reach ${forecastEntry.temperature}°C.`;
+      default:
+        return "Weather condition matches your reminder.";
+    }
+  }
 
-    console.log(`[Scheduled Check] ${currentTime} (${currentDay})`);
+  weatherConditionMatches(reminder, entry) {
+    switch (reminder.triggerCondition) {
+      case "rainy":
+        return (
+          entry.weather_condition === "rainy" || entry.rainfall_probability > 50
+        );
+      case "sunny":
+        return entry.weather_condition === "sunny";
+      case "cloudy":
+        return entry.weather_condition === "cloudy";
+      case "high_temperature":
+        return (
+          reminder.temperatureThreshold &&
+          entry.temperature >= reminder.temperatureThreshold
+        );
+      default:
+        return false;
+    }
+  }
+
+  /* ===============================
+     SCHEDULED REMINDERS
+     Rule: 
+     - If rain in 12h window → DON'T trigger reminder, DO send rain warning
+     - If no rain in 12h window → DO trigger reminder, DON'T send rain warning
+  =============================== */
+  async processScheduledReminders() {
+    console.log(
+      `\n[Scheduled Reminder] Checking at ${new Date().toISOString()}`,
+    );
+
+    const now = new Date();
+    const currentTime = this.formatTime(now);
+    const currentDay = this.getDayName(now);
 
     const reminders = await Reminder.find({
       isActive: true,
@@ -116,10 +170,10 @@ class NotificationService {
     });
 
     for (const reminder of reminders) {
-      // Skip if time doesn't match
+      // Check if it's time for this reminder
       if (reminder.scheduledTime !== currentTime) continue;
 
-      // Skip if today is not in the repeat days list (empty list = every day)
+      // Check repeat days
       if (
         reminder.repeatDays.length > 0 &&
         !reminder.repeatDays.includes(currentDay)
@@ -127,100 +181,153 @@ class NotificationService {
         continue;
       }
 
-      // Prevent duplicate fires if the cron ticks twice in the same minute
+      // Check rate limiting
       if (this.triggeredRecently(reminder)) {
         console.log(
-          `[Scheduled Check] "${reminder.title}" — already triggered recently, skipping`,
+          `[Scheduled Reminder] "${reminder.title}" - triggered in last hour, skipping`,
         );
         continue;
       }
 
-      console.log(
-        `[Scheduled Check] ✅ TRIGGERED: "${reminder.title}" at ${currentTime}`,
-      );
-      await this.sendNotification(reminder, null);
+      // 🚨 FIX: Check rain window and handle accordingly
+      await this.handleScheduledReminder(reminder);
     }
   }
 
-  // ─────────────────────────────────────────────────────────────────────────
-  // SEND NOTIFICATION
-  // Saves a record to NotificationLog and updates the reminder stats.
-  // This is where you would plug in email / SMS / push notifications later.
-  // ─────────────────────────────────────────────────────────────────────────
-  async sendNotification(reminder, weatherCondition) {
+  async handleScheduledReminder(reminder) {
     try {
-      // Save to database
-      await NotificationLog.create({
+      const forecast = await WeatherService.getWeatherForecast(
+        process.env.DEFAULT_LOCATION || "London",
+        1,
+      );
+
+      if (!forecast?.forecast?.length) {
+        console.log(
+          `[Scheduled Reminder] No forecast data for "${reminder.title}"`,
+        );
+        return;
+      }
+
+      // Calculate reminder time for today
+      const now = new Date();
+      const reminderTime = new Date(now);
+      const [hours, minutes] = reminder.scheduledTime.split(":").map(Number);
+      reminderTime.setHours(hours, minutes, 0, 0);
+
+      // 12-hour window
+      const windowStart = new Date(
+        reminderTime.getTime() - 12 * 60 * 60 * 1000,
+      );
+      const windowEnd = new Date(reminderTime.getTime() + 12 * 60 * 60 * 1000);
+
+      // Check for rain in the window
+      const hasRainInWindow = forecast.forecast.some((entry) => {
+        if (!entry.dateObj) return false;
+        return (
+          entry.dateObj >= windowStart &&
+          entry.dateObj <= windowEnd &&
+          (entry.weather_condition === "rainy" ||
+            entry.rainfall_probability > 50)
+        );
+      });
+
+      if (hasRainInWindow) {
+        // 🚨 RAIN DETECTED: Do NOT trigger reminder, send rain warning
+        console.log(
+          `[Scheduled Reminder] ⚠️ Rain detected in 12h window for "${reminder.title}"`,
+        );
+
+        // Check if we already sent a rain warning recently
+        const lastRainWarning = reminder.lastRainWarningAt;
+        const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000);
+
+        if (!lastRainWarning || lastRainWarning < oneHourAgo) {
+          await this.sendNotification(
+            reminder,
+            "rainy",
+            "It may rain in the next few hours.",
+          );
+
+          // Track when we sent the rain warning
+          reminder.lastRainWarningAt = new Date();
+          await reminder.save();
+        }
+      } else {
+        // ✅ NO RAIN: Trigger the scheduled reminder
+        console.log(
+          `[Scheduled Reminder] ✅ TRIGGERED: "${reminder.title}" at ${reminder.scheduledTime}`,
+        );
+
+        await this.sendNotification(reminder, null, reminder.message);
+      }
+    } catch (error) {
+      console.error(`[Scheduled Reminder] Error: ${error.message}`);
+    }
+  }
+
+  /* ===============================
+     NOTIFICATION HANDLING
+     Auto-delete after 24 hours
+  =============================== */
+  async sendNotification(reminder, weatherCondition, message) {
+    try {
+      const notification = await NotificationLog.create({
         reminderId: reminder._id,
         userId: reminder.userId,
         title: reminder.title,
-        message: reminder.message,
+        message: message,
         sentAt: new Date(),
         deliveryStatus: "sent",
         weatherConditionAtSend: weatherCondition,
+        expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000), // 24 hours from now
       });
 
       // Update reminder stats
       reminder.lastTriggeredAt = new Date();
-      reminder.triggerCount += 1;
+      reminder.triggerCount = (reminder.triggerCount || 0) + 1;
       await reminder.save();
 
-      // ── Plug in real delivery channel here ───────────────────────────────
-      // e.g. await sendEmail(reminder.userId, reminder.title, reminder.message);
-      // e.g. await sendPushNotification(reminder.userId, reminder.message);
-      // ─────────────────────────────────────────────────────────────────────
-
       console.log(
-        `[Notification] Saved — "${reminder.title}" for user ${reminder.userId}`,
+        `[Notification] ✅ Sent: "${reminder.title}" - ` +
+          `Expires: ${notification.expiresAt.toISOString()}`,
       );
     } catch (error) {
-      // Log failure but don't throw — one failure shouldn't stop others
-      console.error(
-        `[Notification] Failed for "${reminder.title}": ${error.message}`,
-      );
+      console.error(`[Notification] ❌ Failed: ${error.message}`);
+
+      // Log failure
       await NotificationLog.create({
         reminderId: reminder._id,
         userId: reminder.userId,
         title: reminder.title,
-        message: reminder.message,
+        message: message,
         sentAt: new Date(),
         deliveryStatus: "failed",
         weatherConditionAtSend: weatherCondition,
+        expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
       }).catch(() => {});
     }
   }
 
-  // ─────────────────────────────────────────────────────────────────────────
-  // GET NOTIFICATION HISTORY
-  // Used by the /notifications/history route.
-  // ─────────────────────────────────────────────────────────────────────────
+  /* ===============================
+     HISTORY & HELPERS
+  =============================== */
   async getNotificationHistory(userId, limit = 20) {
-    return await NotificationLog.find({ userId })
+    return NotificationLog.find({ userId })
       .sort({ sentAt: -1 })
       .limit(limit)
       .populate("reminderId", "title reminderType triggerCondition");
   }
 
-  // ─────────────────────────────────────────────────────────────────────────
-  // HELPERS
-  // ─────────────────────────────────────────────────────────────────────────
-
-  // Returns true if this reminder was triggered within the last hour.
-  // Prevents duplicate fires from cron ticks or rapid manual triggers.
   triggeredRecently(reminder) {
     if (!reminder.lastTriggeredAt) return false;
     const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000);
     return reminder.lastTriggeredAt > oneHourAgo;
   }
 
-  // Returns current time as "HH:MM" (24-hour)
   formatTime(date) {
-    const h = String(date.getHours()).padStart(2, "0");
-    const m = String(date.getMinutes()).padStart(2, "0");
-    return `${h}:${m}`;
+    return date.toTimeString().slice(0, 5);
   }
 
-  // Returns lowercase day name, e.g. "monday"
   getDayName(date) {
     return date.toLocaleDateString("en-US", { weekday: "long" }).toLowerCase();
   }
