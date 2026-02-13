@@ -90,3 +90,96 @@ export const updateReading = async (req, res) => {
       .json({ message: "Error while updating meter reading value" });
   }
 };
+
+//Summary of the meter readings
+export const getSummary = async (req, res) => {
+  try {
+    const userId = req.params.id;
+    const { summaryBy, date, week, month, year, meterName } = req.query;
+
+    switch (summaryBy) {
+      case "day":
+        const dayStart = new Date(date);
+        dayStart.setHours(0, 0, 0, 0);
+
+        const dayEnd = new Date(date);
+        dayEnd.setHours(23, 59, 59, 999);
+
+        const dayReadings = await MeterReading.find({
+          userId: userId,
+          meterName: meterName,
+          timeStamp: { $gte: dayStart, $lte: dayEnd },
+        });
+
+        console.log("\nReadings for day " + date + ": " + dayReadings);
+        return res.status(200).json({ readings: dayReadings });
+
+      case "week":
+        const weekStart = new Date(year, month - 1, (week - 1) * 7 + 1);
+        const weekEnd = new Date(year, month - 1, week * 7);
+
+        const lastDay = new Date(year, month, 0).getDate();
+        if (weekEnd.getDate() > lastDay) weekEnd.setDate(lastDay);
+
+        weekStart.setHours(0, 0, 0, 0);
+        weekEnd.setHours(23, 59, 59, 999);
+
+        const weekReadings = await MeterReading.find({
+          userId: userId,
+          meterName: meterName,
+          timeStamp: { $gte: weekStart, $lte: weekEnd },
+        });
+
+        console.log("\nReadings for the week " + week + ": " + weekReadings);
+        return res.status(200).json({ readings: weekReadings });
+
+      case "month":
+        const monthReadings = await MeterReading.find({
+          userId: userId,
+          meterName: meterName,
+          timeStamp: {
+            $gte: new Date(year, month - 1, 1),
+            $lt: new Date(year, month, 1),
+          },
+        });
+
+        console.log("\nReadings for the month " + month + ": " + monthReadings);
+        return res.status(200).json({ readings: monthReadings });
+    }
+  } catch (error) {
+    res.status(500).json({ message: error });
+  }
+};
+
+//Calculating water consumption between a time period
+export const getUsage = async (req, res) => {
+  try {
+    const userId = req.params.id;
+    const { start, end, meterName } = req.body;
+
+    const startTime = new Date(start);
+    const endTime = new Date(end);
+
+    //Gets only the meter reading that is between start and end times
+    const records = await MeterReading.find({
+      userId: userId,
+      meterName: meterName,
+      timeStamp: { $gte: startTime, $lte: endTime },
+    });
+
+    console.log("Water usage records for the given range : " + records);
+
+    //Gets the last and the first meter readings from the retreived data and gets the used water units
+    const lastReading = records[records.length - 1].reading;
+    const firstReading = records[0].reading;
+
+    const waterUsage = lastReading - firstReading;
+
+    console.log("Water usage in cubic meter : " + waterUsage);
+
+    return res.status(200).json({ usage: waterUsage, records });
+  } catch (error) {
+    res.status(500).json({ message: error });
+  }
+};
+
