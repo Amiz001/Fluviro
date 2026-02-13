@@ -1,6 +1,6 @@
 import express from "express";
 
-import {addReading, loadReadings, removeReading, updateReading, getSummary, getUsage, calcBill} from "../controllers/MeterReadingController.js";
+import {addReading, loadReadings, removeReading, updateReading, getSummary, getUsage} from "../controllers/MeterReadingController.js";
 
 const router = express.Router();
 
