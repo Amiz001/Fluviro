@@ -1,15 +1,17 @@
 import MeterReading from "../models/MeterReading.js";
+import WaterMeter from "../models/WaterMeter.js";
 
 //Adding new meter readings
 export const addReading = async (req, res) => {
   try {
-    const { userId, meterName, timeStamp, reading, location } = req.body;
+    const { userId, meterName, timeStamp, reading } = req.body;
 
     const frequentReadings = await MeterReading.findOne({
       meterName: meterName,
       timeStamp: timeStamp,
     });
 
+    //User can't enter meter reading too frequently
     if (frequentReadings) {
       console.log("A record with the same timestamp already exists\n");
       return res.status(400).json({
@@ -18,12 +20,22 @@ export const addReading = async (req, res) => {
       });
     }
 
+    //To find whether the given meter exists
+    const existingWaterMeter = await WaterMeter.findOne({
+      userId: userId,
+      meterName: meterName,
+    });
+
+    if (!existingWaterMeter) {
+      return res.status(404).json({ message: error });
+    }
+
     const newReading = new MeterReading({
       userId,
       meterName,
       timeStamp,
       reading: Number(reading),
-      location,
+      location: existingWaterMeter.location,
     });
 
     await newReading.save();
@@ -183,3 +195,24 @@ export const getUsage = async (req, res) => {
   }
 };
 
+//Getting meter location and storing the lat and lon
+export const getMeterLocation = async (req, res) => {
+  try {
+    const userId = req.params.id;
+    const { locationString } = req.body;
+
+    const meterCordinates = await MeterReading.find({
+      location: locationString,
+    });
+
+    if (!meterCordinates) {
+      //Get the cordinates using the API
+    } else {
+      res.status(200).json({ cordinates: meterCordinates });
+    }
+
+    console.log("Location given : " + locationString);
+  } catch (error) {
+    res.status(500).json({ message: error });
+  }
+};
