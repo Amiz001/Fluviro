@@ -1,6 +1,6 @@
-import { Schema } from "mongoose";
+import mongoose from "mongoose";
 
-const ActivitySchema = new Schema(
+const ActivitySchema = new mongoose.Schema(
   {
     name: {
       type: String,
@@ -11,21 +11,16 @@ const ActivitySchema = new Schema(
       enum: ["cleaning", "kitchen", "outdoor", "personal"],
       required: true,
     },
-    average_water_quantity: {
+    methods: [
+      {
+        method_code: { type: String, required: true },
+        label: { type: String, required: true },
+        water_quantity: { type: Number, required: true },
+      },
+    ],
+    pollution_base_score: {
       type: Number,
       required: true,
-    },
-    pollution_score: {
-      type: Number,
-      required: true,
-    },
-    ecoFriendly_alternative: {
-      type: String,
-      default: null,
-    },
-    uses_detergent: {
-      type: Boolean,
-      default: false,
     },
     reusability_status: {
       type: String,
@@ -36,4 +31,4 @@ const ActivitySchema = new Schema(
   { timestamps: true }
 );
 
-module.exports = mongoose.model("Activity", ActivitySchema);
+export default mongoose.model("Activity", ActivitySchema);
