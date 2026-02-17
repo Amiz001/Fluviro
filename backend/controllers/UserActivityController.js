@@ -71,7 +71,7 @@ export const createUserActivity = async (req, res) => {
     });
 
     updateDailyWaterQuality(userId).catch(console.error);
-    //generateWaterSuggestion(newUserActivity._id, activity, method?.label || "Custom", water_used, pollution_impact, uses_detergent).catch(console.error);
+    generateWaterSuggestion(newUserActivity._id, activity, method?.label || "Custom", water_used, pollution_impact, uses_detergent).catch(console.error);
 
   } catch (error) {
     console.error("Error while creating user activity:", error);
@@ -154,7 +154,7 @@ export const updateUserActivity = async (req, res) => {
     });
 
     updateDailyWaterQuality(userId).catch(console.error);
-    //generateWaterSuggestion(newUserActivity._id, activity, method?.label || "Custom", water_used, pollution_impact, uses_detergent).catch(console.error);
+    generateWaterSuggestion(newUserActivity._id, activity, method?.label || "Custom", water_used, pollution_impact, uses_detergent).catch(console.error);
 
   } catch (error) {
     console.error("Error while updating user activity:", error);
