@@ -1,6 +1,6 @@
-import { Schema } from "mongoose";
+import mongoose from "mongoose";
 
-const UserActivitySchema = new Schema(
+const UserActivitySchema = new mongoose.Schema(
   {
     userId: {
       type: mongoose.Schema.Types.ObjectId,
@@ -12,9 +12,16 @@ const UserActivitySchema = new Schema(
       ref: "Activity",
       required: true,
     },
-    quantity_used: {
+    water_used: {
       type: Number,
-      required: true,
+    },
+    method_code: {
+      type: String,
+      default: null,
+    },
+    is_custom: {
+      type: Boolean,
+      default: false,
     },
     uses_detergent: {
       type: Boolean,
@@ -24,6 +31,16 @@ const UserActivitySchema = new Schema(
       type: Number,
       required: true,
     },
+    /*ecoFriendly_alternative: {
+      type: String,
+      default: null,
+    },*/
+
+    ecoFriendly_alternative: {
+      suggestion: { type: String, default: "Generating..."},
+      explanation: { type: String },
+    },
+
     date: {
       type: Date,
       required: true,
@@ -32,4 +49,4 @@ const UserActivitySchema = new Schema(
   { timestamps: true }
 );
 
-module.exports = mongoose.model("UserActivity", UserActivitySchema);
+export default mongoose.model("UserActivity", UserActivitySchema);
