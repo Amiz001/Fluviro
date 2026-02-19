@@ -1,12 +1,13 @@
 import express from "express";
 import {
-  getNotificationHistory,
-  triggerNotifications,
-} from "../controllers/notificationController.js";
+  getAllNotifications,
+  getNotificationById,
+  getUserNotifications,
+} from "../controllers/NotificationController.js";
 
 const router = express.Router();
-
-router.get("/history", getNotificationHistory);
-router.post("/trigger", triggerNotifications);
+router.get("/", getAllNotifications);
+router.get("/:id", getNotificationById);
+router.get("/user/:userId", getUserNotifications);
 
 export default router;

@@ -1,4 +1,3 @@
-//This is a sample Mongoose model for a "TeamRequest" entity in a MongoDB database.
 import mongoose from "mongoose";
 const { Schema } = mongoose;
 

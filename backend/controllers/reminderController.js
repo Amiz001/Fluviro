@@ -1,257 +1,161 @@
-import Reminder from "../models/Reminder.js";
-import { validationResult } from "express-validator";
 import mongoose from "mongoose";
+import { DateTime } from "luxon";
+import Reminder from "../models/Reminder.js";
 
-/* ===============================
-   Helper: Validate ObjectId
-================================ */
-const isValidObjectId = (id) => mongoose.Types.ObjectId.isValid(id);
+const normalizeTime = (time) => {
+  const parsed = DateTime.fromFormat(time.trim(), "h:mm a");
+  if (parsed.isValid) return parsed.toFormat("HH:mm");
 
-/* ===============================
-   Helper: Format Response
-================================ */
-const formatReminder = (r) => ({
-  user_id: r.userId,
-  reminder_id: r._id,
-  title: r.title,
-  message: r.message,
-  reminder_type: r.reminderType,
-  trigger_condition: r.triggerCondition,
-  temperature_threshold: r.temperatureThreshold,
-  scheduled_time: r.scheduledTime,
-  repeat_days: r.repeatDays,
-  is_active: r.isActive,
-  last_triggered_at: r.lastTriggeredAt,
-  trigger_count: r.triggerCount,
-  created_at: r.createdAt,
-  updated_at: r.updatedAt,
-});
+  const parsed24 = DateTime.fromFormat(time.trim(), "HH:mm");
+  if (parsed24.isValid) return parsed24.toFormat("HH:mm");
 
-/* ===============================
-   CREATE REMINDER
-================================ */
-// In reminderController.js - UPDATE the createReminder function
-const createReminder = async (req, res, next) => {
+  throw new Error("Time must be in HH:mm or h:mm AM/PM format");
+};
+
+const getTodayName = () =>
+  DateTime.now().setZone("Asia/Colombo").toFormat("EEEE");
+
+const ALLOWED_DAYS = [
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+  "Sunday",
+];
+
+export const createReminder = async (req, res) => {
   try {
-    const errors = validationResult(req);
-    if (!errors.isEmpty()) {
-      return res.status(400).json({
-        status: "error",
-        errors: errors.array(),
-      });
+    const { userId, title, message, time, day } = req.body;
+    const reminderDay = day || getTodayName();
+
+    if (!userId || !title || !message || !time)
+      return res
+        .status(400)
+        .json({ message: "userId, title, message, and time are required" });
+
+    if (!mongoose.Types.ObjectId.isValid(userId))
+      return res.status(400).json({ message: "Invalid userId" });
+
+    if (!ALLOWED_DAYS.includes(reminderDay))
+      return res.status(400).json({ message: `Invalid day: ${reminderDay}` });
+
+    let normalizedTime;
+    try {
+      normalizedTime = normalizeTime(time);
+    } catch (err) {
+      return res.status(400).json({ message: err.message });
     }
 
-    const { user_id } = req.body;
-
-    if (!isValidObjectId(user_id)) {
-      return res.status(400).json({
-        status: "error",
-        message: "Invalid user ID format",
-      });
-    }
-
-    // 🚨 FIX: Only include scheduledTime if it's a scheduled reminder AND has value
-    let scheduledTime = null;
-    if (req.body.reminder_type === "scheduled" && req.body.scheduled_time) {
-      scheduledTime = req.body.scheduled_time;
-    }
-
-    const reminder = await Reminder.create({
-      userId: user_id,
-      reminderType: req.body.reminder_type,
-      title: req.body.title,
-      message: req.body.message,
-      triggerCondition: req.body.reminder_type === "weather_based" ? req.body.trigger_condition : null,
-      temperatureThreshold: req.body.trigger_condition === "high_temperature" ? req.body.temperature_threshold : null,
-      scheduledTime: scheduledTime, // ✅ Only set for scheduled reminders
-      reminderTime: req.body.reminder_time || null,
-      repeatDays: req.body.repeat_days || [],
-      isActive: req.body.is_active !== undefined ? req.body.is_active : true,
+    const reminder = new Reminder({
+      userId,
+      title,
+      message,
+      scheduledTime: normalizedTime,
+      day: reminderDay,
     });
+
+    await reminder.save();
 
     res.status(201).json({
-      status: "success",
       message: "Reminder created successfully",
-      data: formatReminder(reminder),
+      reminder,
     });
   } catch (error) {
-    // 🚨 Add better error logging
-    console.error("Create reminder error:", error);
-    next(error);
+    console.error("Error in createReminder:", error);
+    res.status(500).json({ message: "Server error" });
   }
 };
-/* ===============================
-   GET ALL REMINDERS
-================================ */
-const getAllReminders = async (req, res, next) => {
+
+export const getAllReminders = async (req, res) => {
   try {
-    const { user_id, is_active, reminder_type } = req.query;
-    const query = {};
+    const { userId } = req.query;
 
-    if (user_id) {
-      if (!isValidObjectId(user_id)) {
-        return res.status(400).json({
-          status: "error",
-          message: "Invalid user ID format",
-        });
-      }
-      query.userId = user_id;
-    }
+    if (userId && !mongoose.Types.ObjectId.isValid(userId))
+      return res.status(400).json({ message: "Invalid userId" });
 
-    if (is_active !== undefined) {
-      query.isActive = is_active === "true";
-    }
+    const filter = userId ? { userId } : {};
+    const reminders = await Reminder.find(filter).sort({ scheduledTime: 1 });
 
-    if (reminder_type) {
-      query.reminderType = reminder_type;
-    }
-
-    const reminders = await Reminder.find(query)
-      .sort({ createdAt: -1 })
-      .select("-__v");
-
-    res.status(200).json({
-      status: "success",
-      total_count: reminders.length,
-      data: reminders.map(formatReminder),
-    });
+    res.status(200).json(reminders);
   } catch (error) {
-    next(error);
+    console.error("Error in getAllReminders:", error);
+    res.status(500).json({ message: "Server error" });
   }
 };
 
-/* ===============================
-   GET REMINDER BY ID
-================================ */
-const getReminderById = async (req, res, next) => {
+export const getReminderById = async (req, res) => {
   try {
     const { id } = req.params;
 
-    if (!isValidObjectId(id)) {
-      return res.status(400).json({
-        status: "error",
-        message: "Invalid reminder ID format",
-      });
-    }
+    if (!mongoose.Types.ObjectId.isValid(id))
+      return res.status(400).json({ message: "Invalid reminder ID" });
 
     const reminder = await Reminder.findById(id);
+    if (!reminder)
+      return res.status(404).json({ message: "Reminder not found" });
 
-    if (!reminder) {
-      return res.status(404).json({
-        status: "error",
-        message: "Reminder not found",
-      });
-    }
-
-    res.status(200).json({
-      status: "success",
-      data: formatReminder(reminder),
-    });
+    res.status(200).json(reminder);
   } catch (error) {
-    next(error);
+    console.error("Error in getReminderById:", error);
+    res.status(500).json({ message: "Server error" });
   }
 };
 
-/* ===============================
-   UPDATE REMINDER
-================================ */
-const updateReminder = async (req, res, next) => {
+export const updateReminder = async (req, res) => {
   try {
     const { id } = req.params;
 
-    if (!isValidObjectId(id)) {
-      return res.status(400).json({
-        status: "error",
-        message: "Invalid reminder ID format",
-      });
+    if (!mongoose.Types.ObjectId.isValid(id))
+      return res.status(400).json({ message: "Invalid reminder ID" });
+
+    const { time, day } = req.body;
+
+    if (time) {
+      try {
+        req.body.scheduledTime = normalizeTime(time);
+      } catch (err) {
+        return res.status(400).json({ message: err.message });
+      }
     }
 
-    const updateData = {};
+    
+    if (day && !ALLOWED_DAYS.includes(day))
+      return res.status(400).json({ message: `Invalid day: ${day}` });
 
-    if (req.body.title !== undefined) updateData.title = req.body.title;
-
-    if (req.body.message !== undefined) updateData.message = req.body.message;
-
-    if (req.body.reminder_type !== undefined)
-      updateData.reminderType = req.body.reminder_type;
-
-    if (req.body.trigger_condition !== undefined)
-      updateData.triggerCondition = req.body.trigger_condition;
-
-    if (req.body.temperature_threshold !== undefined)
-      updateData.temperatureThreshold = req.body.temperature_threshold;
-
-    if (req.body.scheduled_time !== undefined)
-      updateData.scheduledTime = req.body.scheduled_time;
-
-    if (req.body.reminder_time !== undefined)
-      updateData.reminderTime = req.body.reminder_time;
-
-    if (req.body.repeat_days !== undefined)
-      updateData.repeatDays = req.body.repeat_days;
-
-    if (req.body.is_active !== undefined)
-      updateData.isActive = req.body.is_active;
-
-    const reminder = await Reminder.findByIdAndUpdate(id, updateData, {
+    const updatedReminder = await Reminder.findByIdAndUpdate(id, req.body, {
       new: true,
       runValidators: true,
     });
 
-    if (!reminder) {
-      return res.status(404).json({
-        status: "error",
-        message: "Reminder not found",
-      });
-    }
+    if (!updatedReminder)
+      return res.status(404).json({ message: "Reminder not found" });
 
     res.status(200).json({
-      status: "success",
       message: "Reminder updated successfully",
-      data: formatReminder(reminder),
+      reminder: updatedReminder,
     });
   } catch (error) {
-    next(error);
+    console.error("Error in updateReminder:", error);
+    res.status(500).json({ message: "Server error" });
   }
 };
 
-/* ===============================
-   DELETE REMINDER
-================================ */
-const deleteReminder = async (req, res, next) => {
+export const deleteReminder = async (req, res) => {
   try {
     const { id } = req.params;
 
-    if (!isValidObjectId(id)) {
-      return res.status(400).json({
-        status: "error",
-        message: "Invalid reminder ID format",
-      });
-    }
+    if (!mongoose.Types.ObjectId.isValid(id))
+      return res.status(400).json({ message: "Invalid reminder ID" });
 
-    const reminder = await Reminder.findByIdAndDelete(id);
+    const deletedReminder = await Reminder.findByIdAndDelete(id);
+    if (!deletedReminder)
+      return res.status(404).json({ message: "Reminder not found" });
 
-    if (!reminder) {
-      return res.status(404).json({
-        status: "error",
-        message: "Reminder not found",
-      });
-    }
-
-    res.status(200).json({
-      status: "success",
-      message: "Reminder deleted successfully",
-      deleted_id: reminder._id,
-    });
+    res.status(200).json({ message: "Reminder deleted successfully" });
   } catch (error) {
-    next(error);
+    console.error("Error in deleteReminder:", error);
+    res.status(500).json({ message: "Server error" });
   }
-};
-
-export default {
-  createReminder,
-  getAllReminders,
-  getReminderById,
-  updateReminder,
-  deleteReminder,
 };

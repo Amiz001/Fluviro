@@ -1,16 +1,17 @@
 import express from "express";
-import reminderController from "../controllers/reminderController.js";
 import {
-  createReminderValidation,
-  updateReminderValidation,
-} from "../middlewares/reminderValidation.js"
+  createReminder,
+  getAllReminders,
+  getReminderById,
+  updateReminder,
+  deleteReminder,
+} from "../controllers/reminderController.js";
 
 const router = express.Router();
 
-router.post("/", createReminderValidation, reminderController.createReminder);
-router.get("/", reminderController.getAllReminders);
-router.get("/:id", reminderController.getReminderById);
-router.put("/:id", updateReminderValidation, reminderController.updateReminder);
-router.delete("/:id", reminderController.deleteReminder);
-
+router.post("/", createReminder);
+router.get("/", getAllReminders);
+router.get("/:id", getReminderById);
+router.put("/:id", updateReminder);
+router.delete("/:id", deleteReminder);
 export default router;

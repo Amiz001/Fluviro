@@ -1,5 +1,3 @@
-//This is a sample controller file to demonstrate the structure and style of controller functions.
-
 export const createTeam = async (req, res) => {
   try {
     const { userId } = req.body;
