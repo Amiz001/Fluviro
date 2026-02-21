@@ -16,7 +16,7 @@ app.use(express.json());
 
 app.use("/api/reminders", reminderroutes);
 app.use("/api/notifications", notificationroutes);
-// Start reminder scheduler
+
 startReminderScheduler();
 
 const PORT = process.env.PORT || 8070;
