@@ -28,8 +28,8 @@ export const generateWaterSuggestion = async (
     const chatCompletion = await client.chat.completions.create({
       model: "zai-org/GLM-5:novita",
       messages: [{ role: "user", content: prompt }],
-      max_tokens: 120,
-      temperature: 0.4, 
+      /*max_tokens: 120,
+      temperature: 0.4, */
     });
 
     const result = chatCompletion?.choices?.[0]?.message?.content?.trim() || "";
