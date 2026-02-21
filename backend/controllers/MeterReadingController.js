@@ -27,7 +27,7 @@ export const addReading = async (req, res) => {
     });
 
     if (!existingWaterMeter) {
-      return res.status(404).json({ message: error });
+      return res.status(404).json({ message: "Water meter not found" });
     }
 
     const newReading = new MeterReading({
@@ -41,7 +41,9 @@ export const addReading = async (req, res) => {
     await newReading.save();
     res.status(200).json({ message: "New reading added successfully" });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res
+      .status(500)
+      .json({ message: "Error while adding new meter reading " + error });
   }
 };
 
@@ -82,24 +84,43 @@ export const removeReading = async (req, res) => {
   }
 };
 
-//Updating a meter reading
+//Updating meter data
 export const updateReading = async (req, res) => {
   try {
     const userId = req.params.id;
+    const { oldMeterName, newMeterName, ...updates } = req.body;
 
-    const updates = req.body;
+    // Ensure the old meterName is provided to find the correct reading
+    if (!oldMeterName) {
+      return res.status(400).json({
+        message: "Current meterName is required to identify the reading",
+      });
+    }
 
-    const updatedReading = await MeterReading.findByIdAndUpdate(
-      userId,
+    // If newMeterName is provided, include it in updates
+    if (newMeterName) {
+      updates.meterName = newMeterName;
+    }
+
+    // Find and update the reading
+    const updatedReading = await MeterReading.findOneAndUpdate(
+      { userId, meterName: oldMeterName }, // filter by userId + old meter name
       { $set: updates },
       { new: true, runValidators: true },
     );
 
-    res.status(200).json(updatedReading);
+    if (!updatedReading) {
+      return res.status(404).json({ message: "Meter reading not found" });
+    }
+
+    res
+      .status(200)
+      .json({ message: "Meter reading updated", meter: updatedReading });
   } catch (error) {
+    console.error("Error updating meter reading:", error);
     res
       .status(500)
-      .json({ message: "Error while updating meter reading value" });
+      .json({ message: "Error while updating meter reading value", error });
   }
 };
 
