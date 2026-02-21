@@ -12,6 +12,8 @@ const fetchForecast = async (city) => {
     parseInt(process.env.WEATHER_CACHE_DURATION, 10) || 600000;
 
   const cacheKey = city.toLowerCase();
+  
+  // Check if forecast data for this city already exists in cache
   const cached = weatherCache[cacheKey];
 
   if (cached && Date.now() - cached.timestamp < CACHE_DURATION) {
