@@ -48,14 +48,16 @@ export const updateLimit = async (req, res) => {
     }
 
     const updatedLimit = await UsageLimit.findOneAndUpdate(
-      { userId: userID, meterId: meterId },
-      { $set: updatedLimit },
+      { userId: userId, meterId: meterId },
+      { $set: { limit } },
       { new: true, runValidators: true },
     );
 
-     if (!updatedLimit) {
-      return res.status(404).json({ message: "Meter reading not found" });
+    if (!updatedLimit) {
+      return res.status(404).json({ message: "Usage limit not updated" });
     }
+
+    res.status(200).json({ message: "Usage limit updated successfully", data: updatedLimit });
 
   } catch (error) {
     res
@@ -63,3 +65,5 @@ export const updateLimit = async (req, res) => {
       .json({ message: "Error while updating usage limit : " + error });
   }
 };
+
+
