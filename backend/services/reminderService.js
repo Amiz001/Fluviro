@@ -1,49 +1,35 @@
 import axios from "axios";
 import Reminder from "../models/Reminder.js";
 import Notification from "../models/Notification.js";
+import WaterMeter from "../models/WaterMeter.js";
 
-const weatherCache = {};
-
-const fetchForecast = async (city) => {
+const fetchForecast = async (location) => {
   const API_KEY = process.env.OPENWEATHER_API_KEY;
   const BASE_URL = process.env.WEATHER_API_BASE_URL;
   const UNITS = process.env.WEATHER_UNITS || "metric";
-  const CACHE_DURATION =
-    parseInt(process.env.WEATHER_CACHE_DURATION, 10) || 600000;
-
-  const cacheKey = city.toLowerCase();
-  
-  // Check if forecast data for this city already exists in cache
-  const cached = weatherCache[cacheKey];
-
-  if (cached && Date.now() - cached.timestamp < CACHE_DURATION) {
-    return cached.data;
-  }
+  const params =
+    typeof location === "string"
+      ? { q: location, units: UNITS, appid: API_KEY }
+      : { lat: location.lat, lon: location.lon, units: UNITS, appid: API_KEY };
 
   const res = await axios.get(`${BASE_URL}/forecast`, {
-    params: { q: city, units: UNITS, appid: API_KEY },
+    params,
     timeout: 10000,
   });
 
-  const forecasts = res.data.list;
-  weatherCache[cacheKey] = { data: forecasts, timestamp: Date.now() };
-
-  return forecasts;
+  return res.data.list;
 };
 
-export const willItRain = async (city, scheduledTime) => {
+export const checkRain = async (location, scheduledTime) => {
   try {
     const RAIN_THRESHOLD =
       parseInt(process.env.DEFAULT_RAIN_THRESHOLD, 10) || 60;
 
-    const forecasts = await fetchForecast(city);
+    const forecasts = await fetchForecast(location);
 
     const startTime = new Date(scheduledTime);
-    const endTime = new Date(
-      new Date(scheduledTime).getTime() + 12 * 60 * 60 * 1000,
-    );
+    const endTime = new Date(startTime.getTime() + 12 * 60 * 60 * 1000);
 
-    let maxRainProb = 0;
 
     for (const forecast of forecasts) {
       const forecastTime = new Date(forecast.dt * 1000);
@@ -54,7 +40,6 @@ export const willItRain = async (city, scheduledTime) => {
         );
 
         const rainProb = (forecast.pop ?? 0) * 100;
-        if (rainProb > maxRainProb) maxRainProb = rainProb;
 
         if (hasRain || rainProb >= RAIN_THRESHOLD) {
           return { rain: true, probability: rainProb };
@@ -62,14 +47,28 @@ export const willItRain = async (city, scheduledTime) => {
       }
     }
 
-    return { rain: false, probability: maxRainProb };
+    return { rain: false, probability: 0 };
   } catch (error) {
     console.error("Weather API error:", error.message);
     return { rain: false, probability: 0 };
   }
 };
 
+const getUserLocation = async (userId) => {
+  try {
+    const meter = await WaterMeter.findOne({ userId }).select("location");
 
+    if (!meter || !meter.location) {
+      console.warn(`No water meter location found for user ${userId}`);
+      return null;
+    }
+
+    return { lat: meter.location.lat, lon: meter.location.lon };
+  } catch (error) {
+    console.error("Error in getUserLocation:", error.message);
+    return null;
+  }
+};
 const getTodayName = () =>
   [
     "Sunday",
@@ -89,50 +88,61 @@ const getTodayDateTime = (time) => {
 
   const d = new Date();
   d.setHours(hour, minute, 0, 0);
+  d.setSeconds(0, 0);
   return d;
 };
 
-const startOfToday = () => {
-  const d = new Date();
-  d.setHours(0, 0, 0, 0);
-  return d;
+const isTimeToNotify = (scheduledTime, currentTime, toleranceMinutes = 1) => {
+  const scheduled = new Date(scheduledTime);
+  const current = new Date(currentTime);
+
+  const scheduledTimeOnly = scheduled.getHours() * 60 + scheduled.getMinutes();
+  const currentTimeOnly = current.getHours() * 60 + current.getMinutes();
+
+  const diffMinutes = Math.abs(scheduledTimeOnly - currentTimeOnly);
+  return diffMinutes <= toleranceMinutes;
 };
 
 export const startReminderScheduler = () => {
   setInterval(async () => {
     try {
+      
       const now = new Date();
       const todayName = getTodayName();
-      const DEFAULT_CITY = process.env.DEFAULT_CITY || "Colombo";
 
       const reminders = await Reminder.find({ day: todayName });
 
+      //build todays shedule time as data object
       for (const reminder of reminders) {
         const scheduledDateTime = getTodayDateTime(reminder.scheduledTime);
 
         if (!scheduledDateTime) continue;
+        if (!isTimeToNotify(scheduledDateTime, now, 1)) continue;
 
-        const diff = Math.abs(now - scheduledDateTime);
-        if (diff > 180000) continue; 
+        // Check if notification already sent today
+        const startToday = new Date();
+        startToday.setHours(0, 0, 0, 0);
 
         const exists = await Notification.findOne({
           reminderId: reminder._id,
-          createdAt: { $gte: startOfToday() },
+          createdAt: { $gte: startToday },
         });
 
         if (exists) continue;
 
-        const weather = await willItRain(DEFAULT_CITY, scheduledDateTime);
+        // Get User location from usermeter
+        const locationData = await getUserLocation(reminder.userId);
 
- 
-        console.log(
-          ` Reminder: "${reminder.title}" (${reminder.scheduledTime})`,
-        );
-        console.log(`   User ID: ${reminder.userId}`);
-        console.log(`   Rain Probability: ${weather.probability}%`);
-        console.log(`   Rain Alert: ${weather.rain ? "YES" : "NO"}`);
+        if (!locationData) {
+          console.warn(
+            `Skipping reminder "${reminder.title}": no water meter location for user ${reminder.userId}.`,
+          );
+          continue;
+        }
 
-       
+        const weather = await checkRain(locationData, scheduledDateTime);
+
+        // Create notification
         await Notification.create({
           userId: reminder.userId,
           reminderId: reminder._id,
@@ -143,16 +153,12 @@ export const startReminderScheduler = () => {
           type: weather.rain ? "rain" : "reminder",
           scheduledTime: reminder.scheduledTime,
           day: reminder.day,
-          createdAt: scheduledDateTime,
+          createdAt: now,
+          
         });
-
-        console.log(
-          ` Notification saved (type: ${weather.rain ? "rain" : "reminder"})`,
-        );
-      
       }
     } catch (error) {
       console.error("Scheduler error:", error);
     }
-  }, 30000); 
+  }, 60000);
 };
