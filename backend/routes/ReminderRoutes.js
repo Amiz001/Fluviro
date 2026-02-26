@@ -5,7 +5,7 @@ import {
   getReminderById,
   updateReminder,
   deleteReminder,
-} from "../controllers/reminderController.js";
+} from "../controllers/ReminderController.js";
 
 const router = express.Router();
 

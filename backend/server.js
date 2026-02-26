@@ -13,9 +13,9 @@ import usageRouter from "./routes/UsageLimitRoute.js";
 import ActivityRoute from "./routes/ActivityRoute.js";
 import UserActivityRoute from "./routes/UserActivityRoute.js";
 import reminderroutes from "./routes/reminderRoutes.js";
-import notificationroutes from "./routes/notificationRoutes.js";
-import { startReminderScheduler } from "./services/reminderService.js";
-import userRoutes from "./routes/userroute.js";
+import notificationroutes from "./routes/NotificationRoutes.js";
+import { startReminderScheduler } from "./services/ReminderService.js";
+import userRoutes from "./routes/UserRoute.js";
 
 dotenv.config();
 connectDB();
