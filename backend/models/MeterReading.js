@@ -12,6 +12,7 @@ const MeterReadingSchema = new Schema({
   meterName: {
     type: String,
     required: true,
+    default: "Home Meter",
   },
   timeStamp: {
     type: Date,
@@ -21,10 +22,6 @@ const MeterReadingSchema = new Schema({
   reading: {
     type: Number,
     required: true,
-  },
-  location: {
-    type: String,
-    required: false,
   },
 });
 
