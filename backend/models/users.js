@@ -1,0 +1,23 @@
+const mongoose = require("mongoose");
+
+const UserSchema = new mongoose.Schema(
+  {
+    fname: { type: String, required: true },
+    lname: { type: String },
+    age: { type: Number, required: true },
+    no_of_family: { type: Number, required: true },
+    location: { type: String },
+    email: { type: String, required: true, unique: true },
+    password: { type: String, required: true },
+    role: { type: String, enum: ["user", "admin"], default: "user" },
+    profilePhoto: { type: String, default: "./uploads/default.jpg" },
+    isVerified: { type: Boolean, default: false },
+    verificationCode: { type: String },
+    verificationCodeExpires: { type: Date },
+    resetPasswordCode: { type: String },
+    resetPasswordCodeExpires: { type: Date },
+  },
+  { timestamps: true }
+);
+
+module.exports = mongoose.model("User", UserSchema);

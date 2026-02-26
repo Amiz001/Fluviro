@@ -1,5 +1,6 @@
 import MeterReading from "../models/MeterReading.js";
 import WaterMeter from "../models/WaterMeter.js";
+import { checkLimit } from "../util/usageUtil.js";
 
 //Adding new meter readings
 export const addReading = async (req, res) => {
@@ -39,6 +40,14 @@ export const addReading = async (req, res) => {
     });
 
     await newReading.save();
+    //checking if the water usage is exeeded the limit
+    const limitExceeded = await checkLimit(meterName, userId);
+    if (limitExceeded) {
+      return res.status(400).json({
+        message: "Usage limit exceeded for the given meter",
+      });
+    }
+
     res.status(200).json({ message: "New reading added successfully" });
   } catch (error) {
     res
@@ -59,7 +68,7 @@ export const loadReadings = async (req, res) => {
   }
 };
 
-//Dleleting a meter reading
+//Deleting a meter reading
 export const removeReading = async (req, res) => {
   try {
     const readingId = req.params.id;
