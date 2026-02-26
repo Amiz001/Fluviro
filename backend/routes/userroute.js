@@ -1,20 +1,20 @@
 import express from "express";
 import upload from "../middleware/upload.js";
-import usersController from "../controllers/usercontroller.js";
+import { registerUser, validateUser, getUserByEmail, getUsers, getUserById, addUser, updateUser, deleteUser} from "../controllers/UserController.js";
 import { verifyToken, isAdmin } from "../middleware/auth.js";
 
 const router = express.Router();
 
 // Public routes
-router.post("/register", upload.single("profilePhoto"), usersController.registerUser);
-router.post("/login", usersController.validateUser);
+router.post("/register", upload.single("profilePhoto"), registerUser);
+router.post("/login", validateUser);
 
 // Protected routes
-router.get("/email/:email", verifyToken, isAdmin, usersController.getUserByEmail);
-router.get("/", verifyToken, isAdmin, usersController.getUsers);
-router.get("/:id", verifyToken, isAdmin, usersController.getUserById);
-router.post("/", verifyToken, isAdmin, upload.single("profilePhoto"), usersController.addUser);
-router.put("/:id", verifyToken, isAdmin, usersController.updateUser);
-router.delete("/:id", verifyToken, isAdmin, usersController.deleteUser);
+router.get("/email/:email", verifyToken, isAdmin, getUserByEmail);
+router.get("/", verifyToken, isAdmin, getUsers);
+router.get("/:id", verifyToken, isAdmin, getUserById);
+router.post("/", verifyToken, isAdmin, upload.single("profilePhoto"), addUser);
+router.put("/:id", verifyToken, isAdmin, updateUser);
+router.delete("/:id", verifyToken, isAdmin, deleteUser);
 
 export default router;

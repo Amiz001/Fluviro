@@ -1,6 +1,6 @@
 import MeterReading from "../models/MeterReading.js";
 import WaterMeter from "../models/WaterMeter.js";
-import { checkLimit } from "../util/usageUtil.js";
+import { checkLimit } from "../utils/usageUtil.js";
 
 //Adding new meter readings
 export const addReading = async (req, res) => {
