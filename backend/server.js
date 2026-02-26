@@ -6,6 +6,7 @@ import connectDB from "./config/db.js";
 import readingRouter from "./routes/MeterReadingRoute.js";
 import billRouter from "./routes/WaterBillRoute.js";
 import rateRouter from "./routes/WaterRateRoute.js";
+import userRoutes from "./routes/userroute";
 import meterRouter from "./routes/WaterMeterRoute.js";
 import usageRouter from "./routes/UsageLimitRoute.js";
 
@@ -31,6 +32,7 @@ app.use("/api/user-activity", UserActivityRoute);
 app.use("/api/readings", readingRouter);
 app.use("/api/bills", billRouter);
 app.use("/api/rates", rateRouter);
+app.use("/api/users", userRoutes);
 app.use("/api/meters", meterRouter);
 app.use("/api/usage", usageRouter);
 

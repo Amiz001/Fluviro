@@ -1,0 +1,227 @@
+const Users = require("../models/users");
+const bcrypt = require("bcryptjs");
+const jwt = require("jsonwebtoken");
+const cloudinary = require("../config/cloudinary");
+const nodemailer = require("nodemailer");
+const { google } = require("googleapis");
+const OAuth2 = google.auth.OAuth2;
+
+//CREATE OAUTH2 TRANSPORTER
+
+const createTransporter = async () => {
+  const oauth2Client = new OAuth2(
+    process.env.GOOGLE_CLIENT_ID,
+    process.env.GOOGLE_CLIENT_SECRET,
+    process.env.GOOGLE_REDIRECT_URI
+  );
+
+  oauth2Client.setCredentials({
+    refresh_token: process.env.GOOGLE_REFRESH_TOKEN,
+  });
+
+  const accessToken = await oauth2Client.getAccessToken();
+
+  return nodemailer.createTransport({
+    service: "gmail",
+    auth: {
+      type: "OAuth2",
+      user: process.env.EMAIL_USER,
+      clientId: process.env.GOOGLE_CLIENT_ID,
+      clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+      refreshToken: process.env.GOOGLE_REFRESH_TOKEN,
+      accessToken: accessToken?.token,
+    },
+  });
+};
+
+
+
+//REGISTER USER
+
+const registerUser = async (req, res) => {
+  try {
+    const { 
+      fname, 
+      lname, 
+      age, 
+      no_of_family, 
+      location, 
+      email, 
+      password, 
+      role 
+    } = req.body;
+
+    const existingUser = await Users.findOne({ email });
+    if (existingUser)
+      return res.status(400).json({ message: "User already exists!" });
+
+    const hashedPassword = await bcrypt.hash(password, 10);
+
+    let profilePhoto = "https://res.cloudinary.com/demo/image/upload/v1690000000/default.jpg";
+
+    if (req.file) {
+      const result = await cloudinary.uploader.upload(req.file.path, {
+        folder: "user_profiles",
+      });
+      profilePhoto = result.secure_url;
+    }
+
+    const assignedRole = role || "user";
+
+    const verificationCode = Math.floor(100000 + Math.random() * 900000).toString();
+
+    const user = new Users({
+      fname,
+      lname,
+      age,
+      no_of_family,
+      location,
+      email,
+      password: hashedPassword,
+      profilePhoto,
+      role: assignedRole,
+      verificationCode,
+      verificationCodeExpires: Date.now() + 10 * 60 * 1000,
+      isVerified: false,
+    });
+
+    await user.save();
+
+    const transporter = await createTransporter();
+    await transporter.sendMail({
+      from: `"Park Bay" <${process.env.EMAIL_USER}>`,
+      to: email,
+      subject: "Verify your email",
+      text: `Hi ${fname},\n\nYour verification code is: ${verificationCode}\nThis code will expire in 10 minutes.`,
+    });
+
+    res.status(201).json({
+      message: "User registered successfully!",
+      role: assignedRole
+    });
+
+  } catch (err) {
+    console.error("Register Error:", err);
+    res.status(500).json({ message: "Server error!" });
+  }
+};
+
+
+//LOGIN
+
+const validateUser = async (req, res) => {
+  try {
+    const { email, password } = req.body;
+    const user = await Users.findOne({ email });
+    if (!user) return res.status(404).json({ message: "Invalid Credentials!" });
+
+    if (!user.isVerified)
+      return res.status(403).json({ message: "Please verify your email first." });
+
+    const isMatch = await bcrypt.compare(password, user.password);
+    if (!isMatch) return res.status(401).json({ message: "Invalid Credentials!" });
+
+    const token = jwt.sign(
+      { id: user._id, email: user.email, role: user.role, profilePhoto: user.profilePhoto },
+      process.env.JWT_SECRET,
+      { expiresIn: "2h" }
+    );
+
+    res.json({ message: "Login successful!", token, user });
+  } catch (err) {
+    res.status(500).json({ message: "Server error!" });
+  }
+};
+
+
+
+// GET USER BY EMAIL
+
+const getUserByEmail = async (req, res) => {
+  try {
+    const { email } = req.params;
+    const user = await Users.findOne({ email });
+    if (!user) return res.status(404).json({ message: "User not found!" });
+    res.json(user);
+  } catch (err) {
+    res.status(500).json({ message: "Server error!" });
+  }
+};
+
+
+// GET ALL USERS
+const getUsers = async (req, res) => {
+  try {
+    const users = await Users.find();
+    if (!users || users.length === 0) return res.status(404).json({ message: "No users found!" });
+    res.json(users);
+  } catch (err) {
+    res.status(500).json({ message: "Server error!" });
+  }
+};
+
+// GET USER BY ID
+const getUserById = async (req, res) => {
+  try {
+    const user = await Users.findById(req.params.id);
+    if (!user) return res.status(404).json({ message: "User not found!" });
+    res.json(user);
+  } catch (err) {
+    res.status(500).json({ message: "Server error!" });
+  }
+};
+
+// ADD USER 
+const addUser = async (req, res) => {
+  try {
+    const { fname, lname, age, no_of_family, location, email, password, role } = req.body;
+    const existingUser = await Users.findOne({ email });
+    if (existingUser) return res.status(400).json({ message: "User already exists!" });
+
+    const hashedPassword = await bcrypt.hash(password, 10);
+    const user = new Users({ fname, lname, age, no_of_family, location, email, password: hashedPassword, role });
+    const savedUser = await user.save();
+
+    res.status(201).json({ message: "User added successfully", user: savedUser });
+  } catch (err) {
+    res.status(500).json({ message: "Server error!" });
+  }
+};
+
+// UPDATE USER 
+const updateUser = async (req, res) => {
+  try {
+    const userId = req.params.id;
+    const updates = req.body;
+    if (updates.password) updates.password = await bcrypt.hash(updates.password, 10);
+
+    const updatedUser = await Users.findByIdAndUpdate(userId, updates, { new: true });
+    res.json({ message: "User updated successfully", user: updatedUser });
+  } catch (err) {
+    res.status(500).json({ message: "Server error!" });
+  }
+};
+
+
+// DELETE USER
+const deleteUser = async (req, res) => {
+  try {
+    const userId = req.params.id;
+    const user = await Users.findByIdAndDelete(userId);
+    if (!user) return res.status(404).json({ message: "User not found" });
+    res.json({ message: "User deleted successfully" });
+  } catch (err) {
+    res.status(500).json({ message: "Server error!" });
+  }
+};
+
+module.exports = {
+  registerUser,
+  validateUser,
+  getUserByEmail,
+  getUsers,
+  getUserById,
+  addUser,
+  updateUser,
+  deleteUser,
+};
