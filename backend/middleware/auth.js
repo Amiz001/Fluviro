@@ -1,5 +1,5 @@
-const jwt = require("jsonwebtoken");
-const Users = require("../models/users");
+import jwt from "jsonwebtoken";
+import Users from "../models/users.js";
 
 // Check if user is logged in
 const verifyToken = (req, res, next) => {
@@ -25,4 +25,4 @@ const isAdmin = (req, res, next) => {
   next();
 };
 
-module.exports = { verifyToken, isAdmin };
+export { verifyToken, isAdmin };
