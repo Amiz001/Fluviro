@@ -6,7 +6,7 @@ import connectDB from "./config/db.js";
 import readingRouter from "./routes/MeterReadingRoute.js";
 import billRouter from "./routes/WaterBillRoute.js";
 import rateRouter from "./routes/WaterRateRoute.js";
-import userRoutes from "./routes/userroute";
+
 import meterRouter from "./routes/WaterMeterRoute.js";
 import usageRouter from "./routes/UsageLimitRoute.js";
 
@@ -15,6 +15,7 @@ import UserActivityRoute from "./routes/UserActivityRoute.js";
 import reminderroutes from "./routes/reminderRoutes.js";
 import notificationroutes from "./routes/notificationRoutes.js";
 import { startReminderScheduler } from "./services/reminderService.js";
+import userRoutes from "./routes/userroute.js";
 
 dotenv.config();
 connectDB();
