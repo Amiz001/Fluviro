@@ -6,7 +6,7 @@ import connectDB from "./config/db.js";
 import readingRouter from "./routes/MeterReadingRoute.js";
 import billRouter from "./routes/WaterBillRoute.js";
 import rateRouter from "./routes/WaterRateRoute.js";
-import userRoutes from "./routes/userroute";
+import userRoutes from "./routes/userroute.js";
 
 dotenv.config();
 connectDB();
