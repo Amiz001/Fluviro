@@ -1,8 +1,10 @@
 import axios from "axios";
+import { DateTime } from "luxon";
 import Reminder from "../models/Reminder.js";
 import Notification from "../models/Notification.js";
 import WaterMeter from "../models/WaterMeter.js";
 
+const TIMEZONE = "Asia/Colombo";
 const fetchForecast = async (location) => {
   const API_KEY = process.env.OPENWEATHER_API_KEY;
   const BASE_URL = process.env.WEATHER_API_BASE_URL;
@@ -30,7 +32,6 @@ export const checkRain = async (location, scheduledTime) => {
     const startTime = new Date(scheduledTime);
     const endTime = new Date(startTime.getTime() + 12 * 60 * 60 * 1000);
 
-
     for (const forecast of forecasts) {
       const forecastTime = new Date(forecast.dt * 1000);
 
@@ -54,50 +55,46 @@ export const checkRain = async (location, scheduledTime) => {
   }
 };
 
-const getUserLocation = async (userId) => {
-  try {
-    const meter = await WaterMeter.findOne({ userId }).select("location");
+// const getUserLocation = async (userId) => {
+//   try {
+//     const meter = await WaterMeter.findOne({ userId }).select("location");
 
-    if (!meter || !meter.location) {
-      console.warn(`No water meter location found for user ${userId}`);
-      return null;
-    }
+//     if (!meter || !meter.location) {
+//       console.warn(`No water meter location found for user ${userId}`);
+//       return null;
+//     }
 
-    return { lat: meter.location.lat, lon: meter.location.lon };
-  } catch (error) {
-    console.error("Error in getUserLocation:", error.message);
-    return null;
-  }
-};
-const getTodayName = () =>
-  [
-    "Sunday",
-    "Monday",
-    "Tuesday",
-    "Wednesday",
-    "Thursday",
-    "Friday",
-    "Saturday",
-  ][new Date().getDay()];
+//     return { lat: meter.location.lat, lon: meter.location.lon };
+//   } catch (error) {
+//     console.error("Error in getUserLocation:", error.message);
+//     return null;
+//   }
+// };
+const getTodayName = () => DateTime.now().setZone(TIMEZONE).toFormat("EEEE");
 
 const getTodayDateTime = (time) => {
   if (!time || typeof time !== "string") return null;
 
-  const [hour, minute] = time.split(":").map(Number);
-  if (isNaN(hour) || isNaN(minute)) return null;
+  const parsed = DateTime.fromFormat(time, "HH:mm", { zone: TIMEZONE });
+  if (!parsed.isValid) return null;
 
-  const d = new Date();
-  d.setHours(hour, minute, 0, 0);
-  d.setSeconds(0, 0);
-  return d;
+  const now = DateTime.now().setZone(TIMEZONE);
+  return now
+    .set({
+      hour: parsed.hour,
+      minute: parsed.minute,
+      second: 0,
+      millisecond: 0,
+    })
+    .toJSDate();
 };
 
 const isTimeToNotify = (scheduledTime, currentTime, toleranceMinutes = 1) => {
-  const scheduled = new Date(scheduledTime);
-  const current = new Date(currentTime);
+  const scheduled = DateTime.fromJSDate(scheduledTime).setZone(TIMEZONE);
+  const current = DateTime.fromJSDate(currentTime).setZone(TIMEZONE);
 
-  const scheduledTimeOnly = scheduled.getHours() * 60 + scheduled.getMinutes();
-  const currentTimeOnly = current.getHours() * 60 + current.getMinutes();
+  const scheduledTimeOnly = scheduled.hour * 60 + scheduled.minute;
+  const currentTimeOnly = current.hour * 60 + current.minute;
 
   const diffMinutes = Math.abs(scheduledTimeOnly - currentTimeOnly);
   return diffMinutes <= toleranceMinutes;
@@ -106,20 +103,19 @@ const isTimeToNotify = (scheduledTime, currentTime, toleranceMinutes = 1) => {
 export const startReminderScheduler = () => {
   setInterval(async () => {
     try {
-      
-      const now = new Date();
+      const now = DateTime.now().setZone(TIMEZONE).toJSDate();
       const todayName = getTodayName();
 
       const reminders = await Reminder.find({ day: todayName });
 
-      //build todays shedule time as data object
+      
       for (const reminder of reminders) {
         const scheduledDateTime = getTodayDateTime(reminder.scheduledTime);
 
         if (!scheduledDateTime) continue;
         if (!isTimeToNotify(scheduledDateTime, now, 1)) continue;
 
-        // Check if notification already sent today
+      
         const startToday = new Date();
         startToday.setHours(0, 0, 0, 0);
 
@@ -130,31 +126,34 @@ export const startReminderScheduler = () => {
 
         if (exists) continue;
 
-        // Get User location from usermeter
-        const locationData = await getUserLocation(reminder.userId);
 
-        if (!locationData) {
+        const { lat, lon, locationName } = reminder.location || {};
+
+        if (lat == null || lon == null) {
           console.warn(
-            `Skipping reminder "${reminder.title}": no water meter location for user ${reminder.userId}.`,
+            `Skipping reminder "${reminder.title}": no location embedded.`,
           );
           continue;
         }
 
-        const weather = await checkRain(locationData, scheduledDateTime);
+        const weather = await checkRain({ lat, lon }, scheduledDateTime);
 
-        // Create notification
+        const locationLabel = locationName || `${lat}, ${lon}`;
+        const prefix = reminder.meterName
+          ? `[${reminder.meterName} — ${locationLabel}]`
+          : `[${locationLabel}]`;
+
         await Notification.create({
           userId: reminder.userId,
           reminderId: reminder._id,
           title: reminder.title,
           message: weather.rain
-            ? ` It may rain within 12 hours! (${weather.probability}%)`
-            : reminder.message,
+            ? `${prefix} Rain expected within 12 hours! (${weather.probability}%)`
+            : `${prefix} ${reminder.message}`,
           type: weather.rain ? "rain" : "reminder",
           scheduledTime: reminder.scheduledTime,
           day: reminder.day,
           createdAt: now,
-          
         });
       }
     } catch (error) {
