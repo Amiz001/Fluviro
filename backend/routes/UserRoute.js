@@ -1,6 +1,6 @@
 import express from "express";
 import upload from "../middleware/upload.js";
-import { registerUser,verifyEmail, validateUser, getUserByEmail, getUsers, getUserById, addUser, updateUser, deleteUser} from "../controllers/UserController.js";
+import { registerUser,verifyEmail, validateUser, updateProfile, updateProfileImage,forgotPassword, resetPassword, getUserByEmail, getUsers, getUserById, addUser, updateUser, deleteUser} from "../controllers/UserController.js";
 import { verifyToken, isAdmin } from "../middleware/auth.js";
 
 const router = express.Router();
