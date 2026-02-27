@@ -21,8 +21,13 @@ afterEach(async () => {
 
 describe("UsageLimit Controller", () => {
   let req, res;
+  let userId;
+  let meterId;
 
   beforeEach(() => {
+    userId = new mongoose.Types.ObjectId();
+    meterId = new mongoose.Types.ObjectId();
+
     req = { params: {}, body: {} };
     res = {
       status: jest.fn().mockReturnThis(),
@@ -33,12 +38,12 @@ describe("UsageLimit Controller", () => {
 
   describe("addLimit", () => {
     test("should add new limit successfully", async () => {
-      req.params.id = "user1";
-      req.body = { meterId: "M1", limit: 100 };
+      req.params.id = userId.toString();
+      req.body = { meterId: meterId.toString(), limit: 100 };
 
       await addLimit(req, res);
 
-      const limitInDb = await UsageLimit.findOne({ userId: "user1", meterId: "M1" });
+      const limitInDb = await UsageLimit.findOne({ userId, meterId });
 
       expect(limitInDb).not.toBeNull();
       expect(limitInDb.limit).toBe(100);
@@ -47,10 +52,10 @@ describe("UsageLimit Controller", () => {
     });
 
     test("should return 400 if limit already exists", async () => {
-      await UsageLimit.create({ userId: "user1", meterId: "M1", limit: 100 });
+      await UsageLimit.create({ userId, meterId, limit: 100 });
 
-      req.params.id = "user1";
-      req.body = { meterId: "M1", limit: 150 };
+      req.params.id = userId.toString();
+      req.body = { meterId: meterId.toString(), limit: 150 };
 
       await addLimit(req, res);
 
@@ -61,8 +66,8 @@ describe("UsageLimit Controller", () => {
 
   describe("updateLimit", () => {
     test("should return 404 if usage limit not found", async () => {
-      req.params.id = "user1";
-      req.body = { meterId: "M1", limit: 200 };
+      req.params.id = userId.toString();
+      req.body = { meterId: meterId.toString(), limit: 200 };
 
       await updateLimit(req, res);
 
@@ -71,14 +76,14 @@ describe("UsageLimit Controller", () => {
     });
 
     test("should update limit successfully", async () => {
-      await UsageLimit.create({ userId: "user1", meterId: "M1", limit: 100 });
+      await UsageLimit.create({ userId, meterId, limit: 100 });
 
-      req.params.id = "user1";
-      req.body = { meterId: "M1", limit: 200 };
+      req.params.id = userId.toString();
+      req.body = { meterId: meterId.toString(), limit: 200 };
 
       await updateLimit(req, res);
 
-      const updated = await UsageLimit.findOne({ userId: "user1", meterId: "M1" });
+      const updated = await UsageLimit.findOne({ userId, meterId });
 
       expect(updated.limit).toBe(200);
       expect(res.status).toHaveBeenCalledWith(200);

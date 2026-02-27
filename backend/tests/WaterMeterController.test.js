@@ -1,10 +1,10 @@
 import mongoose from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import WaterMeter from '../models/WaterMeter.js';
-import { addMeter } from '../controllers/meterController.js';
-import { getGeoCode } from '../utils/geo.js';
+import { addMeter } from '../controllers/WaterMeterController.js';
+import { getGeoCode } from '../utils/geocode.js';
 
-jest.mock('../utils/geo.js'); // we still mock API calls
+jest.mock('../utils/geocode.js');
 
 let mongoServer;
 
@@ -24,11 +24,14 @@ afterEach(async () => {
 
 describe('addMeter Controller', () => {
   let req, res;
+  let userId;
 
   beforeEach(() => {
+    userId = new mongoose.Types.ObjectId();
+
     req = {
       body: {
-        userId: 'user123',
+        userId: userId.toString(),
         meterName: 'MainMeter',
         locationString: 'Some Location',
       },
@@ -43,9 +46,8 @@ describe('addMeter Controller', () => {
   });
 
   test('should return 400 if meter already exists', async () => {
-    // Create meter in DB
     await WaterMeter.create({
-      userId: 'user123',
+      userId,
       meterName: 'MainMeter',
       location: { locationName: 'Old', lat: 0, lon: 0 },
     });
@@ -74,11 +76,12 @@ describe('addMeter Controller', () => {
 
     await addMeter(req, res);
 
-    const dbMeter = await WaterMeter.findOne({ userId: 'user123', meterName: 'MainMeter' });
+    const dbMeter = await WaterMeter.findOne({ userId, meterName: 'MainMeter' });
 
     expect(dbMeter).not.toBeNull();
     expect(dbMeter.location.lat).toBe(10);
     expect(dbMeter.location.lon).toBe(20);
+    expect(dbMeter.location.locationName).toBe('Some Location');
 
     expect(res.status).toHaveBeenCalledWith(200);
     expect(res.json).toHaveBeenCalledWith({
@@ -87,8 +90,8 @@ describe('addMeter Controller', () => {
   });
 
   test('should return 500 on DB error', async () => {
-    // Force DB error
-    jest.spyOn(WaterMeter, 'create').mockRejectedValue(new Error('DB error'));
+    getGeoCode.mockResolvedValue({ lat: 10, lng: 20 });
+    jest.spyOn(WaterMeter.prototype, 'save').mockRejectedValue(new Error('DB error'));
 
     await addMeter(req, res);
 

@@ -1,5 +1,5 @@
 import WaterMeter from "../models/WaterMeter.js";
-import { getGeoCode } from "../util/geocode.js";
+import { getGeoCode } from "../utils/geocode.js";
 
 //Registering new meters
 export const addMeter = async (req, res) => {

@@ -3,10 +3,10 @@ import { MongoMemoryServer } from "mongodb-memory-server";
 import MeterReading from "../models/MeterReading.js";
 import WaterMeter from "../models/WaterMeter.js";
 import { addReading, loadReadings, removeReading, updateReading } from "../controllers/MeterReadingController.js";
-import { checkLimit } from "../util/usageUtil.js";
+import { checkLimit } from "../utils/usageUtil.js";
 
 // Mock external helper
-jest.mock("../util/usageUtil.js");
+jest.mock("../utils/usageUtil.js");
 
 let mongoServer;
 
@@ -27,8 +27,11 @@ afterEach(async () => {
 
 describe("MeterReading Controller", () => {
   let req, res;
+  let userId;
 
   beforeEach(() => {
+    userId = new mongoose.Types.ObjectId();
+
     req = {
       body: {},
       params: {},
@@ -44,7 +47,7 @@ describe("MeterReading Controller", () => {
 
   describe("addReading", () => {
     test("should return 404 if water meter not found", async () => {
-      req.body = { userId: "user1", meterName: "M1", timeStamp: new Date(), reading: 10 };
+      req.body = { userId, meterName: "M1", timeStamp: new Date(), reading: 10 };
       checkLimit.mockResolvedValue(false);
 
       await addReading(req, res);
@@ -54,10 +57,15 @@ describe("MeterReading Controller", () => {
     });
 
     test("should return 400 if duplicate reading", async () => {
-      const meter = await WaterMeter.create({ userId: "user1", meterName: "M1", location: { lat: 0, lon: 0 } });
-      await MeterReading.create({ userId: "user1", meterName: "M1", timeStamp: new Date(), reading: 10, location: meter.location });
+      const timeStamp = new Date();
+      await WaterMeter.create({
+        userId,
+        meterName: "M1",
+        location: { locationName: "Home", lat: 0, lon: 0 },
+      });
+      await MeterReading.create({ userId, meterName: "M1", timeStamp, reading: 10 });
 
-      req.body = { userId: "user1", meterName: "M1", timeStamp: new Date(), reading: 15 };
+      req.body = { userId, meterName: "M1", timeStamp, reading: 15 };
       checkLimit.mockResolvedValue(false);
 
       await addReading(req, res);
@@ -69,15 +77,19 @@ describe("MeterReading Controller", () => {
     });
 
     test("should add a new reading successfully", async () => {
-      const meter = await WaterMeter.create({ userId: "user1", meterName: "M1", location: { lat: 0, lon: 0 } });
+      await WaterMeter.create({
+        userId,
+        meterName: "M1",
+        location: { locationName: "Home", lat: 0, lon: 0 },
+      });
       const timeStamp = new Date();
 
-      req.body = { userId: "user1", meterName: "M1", timeStamp, reading: 12 };
+      req.body = { userId, meterName: "M1", timeStamp, reading: 12 };
       checkLimit.mockResolvedValue(false);
 
       await addReading(req, res);
 
-      const readingInDb = await MeterReading.findOne({ userId: "user1", meterName: "M1", timeStamp });
+      const readingInDb = await MeterReading.findOne({ userId, meterName: "M1", timeStamp });
 
       expect(readingInDb).not.toBeNull();
       expect(res.status).toHaveBeenCalledWith(200);
@@ -85,11 +97,15 @@ describe("MeterReading Controller", () => {
     });
 
     test("should return 400 if usage limit exceeded", async () => {
-      const meter = await WaterMeter.create({ userId: "user1", meterName: "M1", location: { lat: 0, lon: 0 } });
+      await WaterMeter.create({
+        userId,
+        meterName: "M1",
+        location: { locationName: "Home", lat: 0, lon: 0 },
+      });
       const timeStamp = new Date();
 
-      req.body = { userId: "user1", meterName: "M1", timeStamp, reading: 50 };
-      checkLimit.mockResolvedValue(true); // simulate limit exceeded
+      req.body = { userId, meterName: "M1", timeStamp, reading: 50 };
+      checkLimit.mockResolvedValue(true);
 
       await addReading(req, res);
 
@@ -100,7 +116,7 @@ describe("MeterReading Controller", () => {
 
   describe("loadReadings", () => {
     test("should return all readings", async () => {
-      await MeterReading.create({ userId: "user1", meterName: "M1", timeStamp: new Date(), reading: 10, location: { lat: 0, lon: 0 } });
+      await MeterReading.create({ userId, meterName: "M1", timeStamp: new Date(), reading: 10 });
 
       await loadReadings(req, res);
 
@@ -118,7 +134,12 @@ describe("MeterReading Controller", () => {
     });
 
     test("should remove a reading successfully", async () => {
-      const reading = await MeterReading.create({ userId: "user1", meterName: "M1", timeStamp: new Date(), reading: 10, location: { lat: 0, lon: 0 } });
+      const reading = await MeterReading.create({
+        userId,
+        meterName: "M1",
+        timeStamp: new Date(),
+        reading: 10,
+      });
 
       req.params = { id: reading._id };
 
@@ -133,7 +154,7 @@ describe("MeterReading Controller", () => {
 
   describe("updateReading", () => {
     test("should return 400 if oldMeterName missing", async () => {
-      req.params = { id: "user1" };
+      req.params = { id: userId.toString() };
       req.body = { newMeterName: "M2", reading: 15 };
 
       await updateReading(req, res);
@@ -145,15 +166,22 @@ describe("MeterReading Controller", () => {
     });
 
     test("should update reading successfully", async () => {
-      const meter = await MeterReading.create({ userId: "user1", meterName: "M1", timeStamp: new Date(), reading: 10, location: { lat: 0, lon: 0 } });
+      await MeterReading.create({
+        userId,
+        meterName: "M1",
+        timeStamp: new Date(),
+        reading: 10,
+      });
 
-      req.params = { id: "user1" };
+      req.params = { id: userId.toString() };
       req.body = { oldMeterName: "M1", newMeterName: "M2", reading: 20 };
 
       await updateReading(req, res);
 
       expect(res.status).toHaveBeenCalledWith(200);
+      expect(res.json.mock.calls[0][0].message).toBe("Meter reading updated");
       expect(res.json.mock.calls[0][0].meter.meterName).toBe("M2");
+      expect(res.json.mock.calls[0][0].meter.reading).toBe(20);
     });
   });
 });
