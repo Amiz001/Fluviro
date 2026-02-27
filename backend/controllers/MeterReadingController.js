@@ -58,13 +58,14 @@ export const addReading = async (req, res) => {
 
 //Loading all meter readings
 export const loadReadings = async (req, res) => {
+
+  console.log("Loading all meter readings\n");
   try {
     const readings = await MeterReading.find({});
-    res.status(200).json(readings);
-
-    console.log("All meter readings retreived \n");
+    console.log("All meter readings retreived");
+    return res.status(200).json(readings);
   } catch (error) {
-    res.status(404).json({ message: error.message });
+    return res.status(404).json({ message: error.message });
   }
 };
 
