@@ -96,7 +96,33 @@ export const registerUser = async (req, res) => {
   }
 };
 
-// LOGIN
+//VERIFY EMAIL
+
+export const verifyEmail = async (req, res) => {
+  try {
+    const { email, code } = req.body;
+    const user = await Users.findOne({
+      email,
+      verificationCode: code,
+      verificationCodeExpires: { $gt: Date.now() },
+    });
+
+    if (!user)
+      return res.status(400).json({ message: "Invalid or expired code!" });
+
+    user.isVerified = true;
+    user.verificationCode = undefined;
+    user.verificationCodeExpires = undefined;
+    await user.save();
+
+    res.json({ message: "Email verified successfully!" });
+  } catch (err) {
+    res.status(500).json({ message: "Server error!" });
+  }
+};
+
+
+// VALIDATE USER (LOGIN) 
 export const validateUser = async (req, res) => {
   try {
     const { email, password } = req.body;
@@ -126,6 +152,89 @@ export const validateUser = async (req, res) => {
     );
 
     res.json({ message: "Login successful!", token, user });
+  } catch (err) {
+    res.status(500).json({ message: "Server error!" });
+  }
+};
+
+//FORGOT PASSWORD
+
+export const forgotPassword = async (req, res) => {
+  try {
+    const { email } = req.body;
+    const user = await Users.findOne({ email });
+    if (!user) return res.status(404).json({ message: "User not found!" });
+
+    const resetCode = Math.floor(100000 + Math.random() * 900000).toString();
+    user.resetPasswordCode = resetCode;
+    user.resetPasswordCodeExpires = Date.now() + 10 * 60 * 1000;
+    await user.save();
+
+    const transporter = await createTransporter();
+    await transporter.sendMail({
+      from: `"Park Bay" <${process.env.EMAIL_USER}>`,
+      to: email,
+      subject: "Password Reset Code",
+      text: `Your password reset code is ${resetCode}`,
+    });
+
+    res.json({ message: "Reset code sent to email" });
+  } catch (err) {
+    res.status(500).json({ message: "Server error!" });
+  }
+};
+
+//RESET PASSWORD
+export const resetPassword = async (req, res) => {
+  try {
+    const { email, code, newPassword } = req.body;
+    const user = await Users.findOne({
+      email,
+      resetPasswordCode: code,
+      resetPasswordCodeExpires: { $gt: Date.now() },
+    });
+
+    if (!user) return res.status(400).json({ message: "Invalid or expired code!" });
+
+    user.password = await bcrypt.hash(newPassword, 10);
+    user.resetPasswordCode = undefined;
+    user.resetPasswordCodeExpires = undefined;
+    await user.save();
+
+    res.json({ message: "Password reset successful!" });
+  } catch (err) {
+    res.status(500).json({ message: "Server error!" });
+  }
+};
+
+// UPDATE PROFILE
+export const updateProfile = async (req, res) => {
+  try {
+    const userId = req.user.id; // use token info
+    const updates = req.body;
+    if (updates.password) updates.password = await bcrypt.hash(updates.password, 10);
+
+    const updatedUser = await Users.findByIdAndUpdate(userId, updates, { new: true });
+    res.json({ message: "Profile updated!", user: updatedUser });
+  } catch (err) {
+    res.status(500).json({ message: "Server error!" });
+  }
+};
+
+// UPDATE PROFILE IMAGE
+export const updateProfileImage = async (req, res) => {
+  try {
+    const userId = req.user.id; 
+    if (!req.file) return res.status(400).json({ message: "No image provided" });
+
+    const user = await Users.findById(userId);
+    if (!user) return res.status(404).json({ message: "User not found" });
+
+    const result = await cloudinary.uploader.upload(req.file.path, { folder: "user_profiles" });
+    user.profilePhoto = result.secure_url;
+    await user.save();
+
+    res.json({ message: "Profile image updated!", user });
   } catch (err) {
     res.status(500).json({ message: "Server error!" });
   }

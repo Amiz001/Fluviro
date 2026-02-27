@@ -12,8 +12,8 @@ import usageRouter from "./routes/UsageLimitRoute.js";
 
 import ActivityRoute from "./routes/ActivityRoute.js";
 import UserActivityRoute from "./routes/UserActivityRoute.js";
-import reminderroutes from "./routes/reminderRoutes.js";
-import notificationroutes from "./routes/NotificationRoutes.js";
+import ReminderRoutes from "./routes/reminderRoutes.js";
+import NotificationRoutes from "./routes/NotificationRoutes.js";
 import { startReminderScheduler } from "./services/ReminderService.js";
 import userRoutes from "./routes/UserRoute.js";
 
@@ -34,8 +34,8 @@ app.use("/api/users", userRoutes);
 app.use("/api/meters", meterRouter);
 app.use("/api/usage", usageRouter);
 
-app.use("/api/reminders", reminderroutes);
-app.use("/api/notifications", notificationroutes);
+app.use("/api/reminders", ReminderRoutes);
+app.use("/api/notifications", NotificationRoutes);
 
 const PORT = process.env.PORT || 8070;
 app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
