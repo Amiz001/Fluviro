@@ -4,6 +4,8 @@ import {calculatePollution} from "../utils/pollutionCalculator.js";
 import {generateWaterSuggestion} from '../services/AiSuggestionService.js'
 import {updateDailyWaterQuality} from '../services/WaterQualityService.js'
 
+// GET METHODS
+
 export const getAllUserActivities = async (req, res) => {
   try {
     const userActivities = await UserActivity.find()
@@ -23,6 +25,8 @@ export const getAllUserActivities = async (req, res) => {
     res.status(500).json({ message: error.message });
   }
 };
+
+// POST METHODS
 
 export const createUserActivity = async (req, res) => {
   try {
@@ -52,6 +56,8 @@ export const createUserActivity = async (req, res) => {
       water_used = method.water_quantity;
     }
 
+    //Calculate pollution_impact using external Util
+
     let pollution_impact = calculatePollution(activity.pollution_base_score, water_used, uses_detergent);
 
     const newUserActivity = await UserActivity.create({
@@ -70,6 +76,8 @@ export const createUserActivity = async (req, res) => {
       data: newUserActivity,
     });
 
+    // Call services: Update Quality log & generate suggestion
+
     updateDailyWaterQuality(userId).catch(console.error);
     generateWaterSuggestion(newUserActivity._id, activity, method?.label || "Custom", water_used, pollution_impact, uses_detergent).catch(console.error);
 
@@ -78,6 +86,8 @@ export const createUserActivity = async (req, res) => {
     res.status(500).json({ message: error.message });
   }
 };
+
+// PUT METHODS
 
 export const updateUserActivity = async (req, res) => {
   try {
@@ -128,6 +138,7 @@ export const updateUserActivity = async (req, res) => {
       water_used = method.water_quantity;
     }
 
+    //Re-calculate pollution_impact
     const pollution_impact = calculatePollution(
       activity.pollution_base_score,
       water_used,
@@ -153,8 +164,10 @@ export const updateUserActivity = async (req, res) => {
       data: updatedUserActivity,
     });
 
+    //Call services: Update Quality log & re-generate suggestion
+
     updateDailyWaterQuality(userId).catch(console.error);
-    generateWaterSuggestion(newUserActivity._id, activity, method?.label || "Custom", water_used, pollution_impact, uses_detergent).catch(console.error);
+    generateWaterSuggestion(updatedUserActivity._id, activity, method?.label || "Custom", water_used, pollution_impact, uses_detergent).catch(console.error);
 
   } catch (error) {
     console.error("Error while updating user activity:", error);
@@ -162,6 +175,7 @@ export const updateUserActivity = async (req, res) => {
   }
 };
 
+// DELETE METHODS
 
 export const deleteUserActivity = async (req, res) => {
   try {
@@ -181,6 +195,7 @@ export const deleteUserActivity = async (req, res) => {
       message: "User activity deleted successfully",
     });
 
+    //Update quality log
     updateDailyWaterQuality(userActivity.userId).catch(console.error);
 
   } catch (error) {

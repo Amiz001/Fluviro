@@ -1,5 +1,7 @@
 import Activity from "../models/Activity.js";
 
+// GET METHODS
+
 export const getActivity = async (req, res) => {
   try {
     const { id } = req.params;
@@ -35,6 +37,8 @@ export const getAllActivities = async (req, res) => {
     res.status(500).json({ message: error.message });
   }
 };
+
+// POST METHODS
 
 export const createActivity = async (req, res) => {
   const {
@@ -77,6 +81,8 @@ export const createActivity = async (req, res) => {
     res.status(500).json({ message: error.message });
   }
 };
+
+// PUT METHODS
 
 export const updateActivity = async (req, res) => {
   try {
@@ -130,6 +136,8 @@ export const updateActivity = async (req, res) => {
     res.status(500).json({ message: error.message });
   }
 };
+
+// DELETE METHODS 
 
 export const deleteActivity = async (req, res) => {
   try {

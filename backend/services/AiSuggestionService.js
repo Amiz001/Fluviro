@@ -5,6 +5,7 @@ import UserActivity from "../models/UserActivity.js";
 
 dotenv.config();
 
+// Initialize OpenAI client
 const client = new OpenAI({
   baseURL: "https://router.huggingface.co/v1",
   apiKey: process.env.HF_ACCESS_TOKEN,
@@ -19,6 +20,8 @@ export const generateWaterSuggestion = async (
   uses_detergent
 ) => {
   try {
+
+    // Build prompt for AI model
     const prompt = `Give one short practical eco-friendly suggestion (max 2 sentences) for ${
       activity.name
     } - ${method}, ${
@@ -28,10 +31,9 @@ export const generateWaterSuggestion = async (
     const chatCompletion = await client.chat.completions.create({
       model: "zai-org/GLM-5:novita",
       messages: [{ role: "user", content: prompt }],
-      /*max_tokens: 120,
-      temperature: 0.4, */
     });
 
+    // extract the AI response and parse into suggestion & explanation
     const result = chatCompletion?.choices?.[0]?.message?.content?.trim() || "";
     const { suggestion, explanation } = parseAiSuggestion(result);
 
