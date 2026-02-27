@@ -1,4 +1,4 @@
-import Users from "../models/users.js";
+import Users from "../models/Users.js";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import cloudinary from "../config/cloudinary.js";
@@ -96,6 +96,32 @@ export const registerUser = async (req, res) => {
   }
 };
 
+//VERIFY EMAIL
+
+export const verifyEmail = async (req, res) => {
+  try {
+    const { email, code } = req.body;
+    const user = await Users.findOne({
+      email,
+      verificationCode: code,
+      verificationCodeExpires: { $gt: Date.now() },
+    });
+
+    if (!user)
+      return res.status(400).json({ message: "Invalid or expired code!" });
+
+    user.isVerified = true;
+    user.verificationCode = undefined;
+    user.verificationCodeExpires = undefined;
+    await user.save();
+
+    res.json({ message: "Email verified successfully!" });
+  } catch (err) {
+    res.status(500).json({ message: "Server error!" });
+  }
+};
+
+
 // LOGIN
 export const validateUser = async (req, res) => {
   try {
@@ -130,6 +156,7 @@ export const validateUser = async (req, res) => {
     res.status(500).json({ message: "Server error!" });
   }
 };
+
 
 // GET USER BY EMAIL
 export const getUserByEmail = async (req, res) => {

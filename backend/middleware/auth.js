@@ -1,5 +1,4 @@
 import jwt from "jsonwebtoken";
-import Users from "../models/users.js";
 
 // Check if user is logged in
 const verifyToken = (req, res, next) => {
