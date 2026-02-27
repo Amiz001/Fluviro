@@ -1,8 +1,9 @@
 import mongoose from "mongoose";
 import { DateTime } from "luxon";
 import Reminder from "../models/Reminder.js";
+import WaterMeter from "../models/WaterMeter.js";
 
-const normalizeTime = (time) => {
+export const normalizeTime = (time) => {
   const parsed = DateTime.fromFormat(time.trim(), "h:mm a");
   if (parsed.isValid) return parsed.toFormat("HH:mm");
 
@@ -25,6 +26,21 @@ const ALLOWED_DAYS = [
   "Sunday",
 ];
 
+const formatReminder = (reminder) => {
+  const r = reminder.toObject ? reminder.toObject() : reminder;
+  return {
+    _id: r._id,
+    title: r.title,
+    message: r.message,
+    scheduledTime: r.scheduledTime,
+    day: r.day,
+    meterName: r.meterName,
+    meterId: r.meterId,
+    location: r.location,
+    createdAt: r.createdAt,
+    updatedAt: r.updatedAt,
+  };
+};
 export const createReminder = async (req, res) => {
   try {
     const { userId, title, message, time, day } = req.body;
@@ -48,19 +64,63 @@ export const createReminder = async (req, res) => {
       return res.status(400).json({ message: err.message });
     }
 
+  
+    const meter = await WaterMeter.findOne({
+      $or: [
+        { userId: new mongoose.Types.ObjectId(userId) },
+        { userId: userId },
+      ],
+    });
+
+    if (!meter) {
+  
+      const allMeters = await WaterMeter.find({}).select("userId meterName");
+      console.log("[createReminder] Searching userId:", userId);
+      console.log(
+        "[createReminder] All WaterMeters in DB:",
+        allMeters.map((m) => ({
+          meterName: m.meterName,
+          userId: m.userId,
+          userIdStr: m.userId?.toString(),
+        })),
+      );
+      return res.status(404).json({
+        message:
+          "No water meter found for this user. Please add a water meter first.",
+        debug_searched: userId,
+        debug_allMeters: allMeters.map((m) => ({
+          meterName: m.meterName,
+          storedUserId: m.userId?.toString(),
+        })),
+      });
+    }
+
+    if (meter.location?.lat == null || meter.location?.lon == null) {
+      return res.status(400).json({
+        message: `Water meter "${meter.meterName}" has no location saved.`,
+      });
+    }
+
     const reminder = new Reminder({
       userId,
       title,
       message,
       scheduledTime: normalizedTime,
       day: reminderDay,
+      meterName: meter.meterName,
+      meterId: meter._id,
+      location: {
+        lat: meter.location.lat,
+        lon: meter.location.lon,
+        locationName: meter.location.locationName || null,
+      },
     });
 
     await reminder.save();
 
     res.status(201).json({
       message: "Reminder created successfully",
-      reminder,
+      reminder: formatReminder(reminder),
     });
   } catch (error) {
     console.error("Error in createReminder:", error);
@@ -78,7 +138,7 @@ export const getAllReminders = async (req, res) => {
     const filter = userId ? { userId } : {};
     const reminders = await Reminder.find(filter).sort({ scheduledTime: 1 });
 
-    res.status(200).json(reminders);
+    res.status(200).json(reminders.map(formatReminder));
   } catch (error) {
     console.error("Error in getAllReminders:", error);
     res.status(500).json({ message: "Server error" });
@@ -96,7 +156,7 @@ export const getReminderById = async (req, res) => {
     if (!reminder)
       return res.status(404).json({ message: "Reminder not found" });
 
-    res.status(200).json(reminder);
+    res.status(200).json(formatReminder(reminder));
   } catch (error) {
     console.error("Error in getReminderById:", error);
     res.status(500).json({ message: "Server error" });
@@ -120,7 +180,6 @@ export const updateReminder = async (req, res) => {
       }
     }
 
-    
     if (day && !ALLOWED_DAYS.includes(day))
       return res.status(400).json({ message: `Invalid day: ${day}` });
 
@@ -134,7 +193,7 @@ export const updateReminder = async (req, res) => {
 
     res.status(200).json({
       message: "Reminder updated successfully",
-      reminder: updatedReminder,
+      reminder: formatReminder(updatedReminder),
     });
   } catch (error) {
     console.error("Error in updateReminder:", error);
