@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import Notification from "../models/Notification.js";
+import * as notificationService from "../services/NotificationService.js";
 
 export const getAllNotifications = async (req, res) => {
   try {
@@ -39,6 +40,7 @@ export const getNotificationById = async (req, res) => {
     res.status(500).json({ status: "error", message: "Internal server error" });
   }
 };
+
 export const getUserNotifications = async (req, res) => {
   try {
     const { userId } = req.params;
@@ -62,5 +64,54 @@ export const getUserNotifications = async (req, res) => {
   } catch (error) {
     console.error("DB Error in getUserNotifications:", error);
     res.status(500).json({ status: "error", message: "Internal server error" });
+  }
+};
+
+
+export const getUnreadCount = async (req, res) => {
+  try {
+    const count = await notificationService.getUnreadCount(req.params.userId);
+    res.json({ count });
+  } catch (error) {
+    res.status(500).json({ message: "Error fetching unread count", error });
+  }
+};
+
+export const markAsRead = async (req, res) => {
+  try {
+    const updated = await notificationService.markAsRead(
+      req.params.id,
+      req.params.userId
+    );
+    res.json(updated);
+  } catch (error) {
+    res.status(500).json({ message: "Error updating notification", error });
+  }
+};
+
+export const markAllAsRead = async (req, res) => {
+  try {
+    await notificationService.markAllAsRead(req.params.userId);
+    res.json({ message: "All notifications marked as read" });
+  } catch (error) {
+    res.status(500).json({ message: "Error updating notifications", error });
+  }
+};
+
+export const deleteNotification = async (req, res) => {
+  try {
+    await notificationService.deleteNotification(req.params.id, req.params.userId);
+    res.json({ message: "Notification deleted" });
+  } catch (error) {
+    res.status(500).json({ message: "Error deleting notification", error });
+  }
+};
+
+export const deleteAllNotifications = async (req, res) => {
+  try {
+    await notificationService.deleteAllNotifications(req.params.userId);
+    res.json({ message: "All notifications deleted" });
+  } catch (error) {
+    res.status(500).json({ message: "Error deleting notifications", error });
   }
 };

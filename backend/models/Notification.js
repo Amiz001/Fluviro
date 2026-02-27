@@ -11,8 +11,8 @@ const notificationSchema = new mongoose.Schema(
     reminderId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Reminder",
-      required: true,
       index: true,
+      default: null,
     },
     title: {
       type: String,
@@ -26,12 +26,12 @@ const notificationSchema = new mongoose.Schema(
     },
     type: {
       type: String,
-      enum: ["reminder", "rain"],
+      enum: ["reminder", "rain", "system", "achievement", "warning", "info"],
       default: "reminder",
     },
     scheduledTime: {
       type: String,
-      required: true,
+      default: null,
     },
     day: {
       type: String,
@@ -44,14 +44,32 @@ const notificationSchema = new mongoose.Schema(
         "Saturday",
         "Sunday",
       ],
-      required: true,
+      required: false,
+      default: null,
+    },
+    link: {
+      type: String,
+      default: null,
+    },
+    isRead: {
+      type: Boolean,
+      default: false,
+      index: true,
     },
   },
   {
-    timestamps: true, 
-  },
+    timestamps: true,
+  }
 );
-notificationSchema.index({ userId: 1, reminderId: 1 }, { unique: true });
+notificationSchema.index(
+  { userId: 1, reminderId: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { reminderId: { $ne: null } },
+  }
+);
+
+notificationSchema.index({ userId: 1, isRead: 1 });
 
 const Notification = mongoose.model("Notification", notificationSchema);
 export default Notification;
