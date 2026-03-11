@@ -98,12 +98,12 @@ export const removeReading = async (req, res) => {
 export const updateReading = async (req, res) => {
   try {
     const userId = req.params.id;
-    const { oldMeterName, newMeterName, ...updates } = req.body;
+    const { oldMeterName, newMeterName, timeStamp, ...updates } = req.body;
 
     // Ensure the old meterName is provided to find the correct reading
-    if (!oldMeterName) {
+    if (!oldMeterName || !timeStamp) {
       return res.status(400).json({
-        message: "Current meterName is required to identify the reading",
+        message: "Current meterName and timestamp are required to identify the reading",
       });
     }
 
@@ -114,7 +114,7 @@ export const updateReading = async (req, res) => {
 
     // Find and update the reading
     const updatedReading = await MeterReading.findOneAndUpdate(
-      { userId, meterName: oldMeterName }, // filter by userId + old meter name
+      { userId, meterName: oldMeterName, timeStamp }, // filter by userId + old meter name + timestamp
       { $set: updates },
       { new: true, runValidators: true },
     );

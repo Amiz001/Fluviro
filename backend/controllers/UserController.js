@@ -55,7 +55,7 @@ export const registerUser = async (req, res) => {
       profilePhoto = result.secure_url;
     }
 
-    const assignedRole = role || "user";
+    const assignedRole = role === "admin" ? "admin" : "user";
 
     const verificationCode = Math.floor(
       100000 + Math.random() * 900000
@@ -80,7 +80,7 @@ export const registerUser = async (req, res) => {
 
     const transporter = await createTransporter();
     await transporter.sendMail({
-      from: `"Park Bay" <${process.env.EMAIL_USER}>`,
+      from: `"Verification" <${process.env.EMAIL_USER}>`,
       to: email,
       subject: "Verify your email",
       text: `Hi ${fname},\n\nYour verification code is: ${verificationCode}\nThis code will expire in 10 minutes.`,
@@ -124,7 +124,7 @@ export const verifyEmail = async (req, res) => {
 
 // VALIDATE USER (LOGIN) 
 export const validateUser = async (req, res) => {
-  try {
+  try { 
     const { email, password } = req.body;
 
     const user = await Users.findOne({ email });
