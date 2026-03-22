@@ -126,7 +126,8 @@ export const verifyEmail = async (req, res) => {
 export const validateUser = async (req, res) => {
   try {
     const { email, password } = req.body;
-
+    console.log(email);
+    
     const user = await Users.findOne({ email });
     if (!user)
       return res.status(404).json({ message: "Invalid Credentials!" });
@@ -139,6 +140,7 @@ export const validateUser = async (req, res) => {
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch)
       return res.status(401).json({ message: "Invalid Credentials!" });
+console.log(isMatch);
 
     const token = jwt.sign(
       {
@@ -150,6 +152,7 @@ export const validateUser = async (req, res) => {
       process.env.JWT_SECRET,
       { expiresIn: "2h" }
     );
+console.log(token);
 
     res.json({ message: "Login successful!", token, user });
   } catch (err) {

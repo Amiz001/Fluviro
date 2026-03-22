@@ -1,0 +1,70 @@
+const BellIcon = () => (
+  <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="#2695eb" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M8 1.5a5 5 0 015 5c0 3.5 1.5 4.5 1.5 5.5H1.5C1.5 11 3 10 3 6.5a5 5 0 015-5zM6.5 12h3a1.5 1.5 0 01-3 0z" />
+  </svg>
+);
+
+const CheckIcon = () => (
+  <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="#16a34a" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+    <polyline points="2 8 6 12 14 4" />
+  </svg>
+);
+
+const RainIcon = () => (
+  <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="#dc2626" strokeWidth="1.8" strokeLinecap="round">
+    <path d="M3 7h10a3 3 0 000-6 3 3 0 00-5.8-1A3 3 0 003 7z" />
+    <line x1="5" y1="11" x2="5.01" y2="11" strokeWidth="2.5" />
+    <line x1="8"  y1="13" x2="8.01"  y2="13" strokeWidth="2.5" />
+    <line x1="11" y1="11" x2="11.01" y2="11" strokeWidth="2.5" />
+  </svg>
+);
+
+const circleBase = { width: 36, height: 36, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, zIndex: 1, position: "relative" };
+
+const StepCircle = ({ status }) =>
+  status === "done"
+    ? <div style={{ ...circleBase, background: "#f0fdf4", border: "1.5px solid #86efac" }}><CheckIcon /></div>
+    : <div style={{ ...circleBase, background: "#fef2f2", border: "1.5px solid #fca5a5" }}><RainIcon /></div>;
+
+const Step = ({ step, isLast }) => (
+  <div style={{ display: "flex", gap: 16, position: "relative" }}>
+    {!isLast && (
+      <div style={{ position: "absolute", left: 17, top: 38, width: 2, height: "calc(100% - 4px)", background: "#e2e8f0", zIndex: 0 }} />
+    )}
+    <StepCircle status={step.status} />
+    <div style={{ paddingTop: 6, paddingBottom: isLast ? 0 : 24 }}>
+      <p style={{ margin: 0, fontSize: 15, fontWeight: 600, color: "#1c1c1c", lineHeight: 1.3 }}>{step.name}</p>
+      <p style={{ margin: "4px 0 0", fontSize: 13, color: "#64748b", lineHeight: 1.4 }}>{step.desc}</p>
+      <p style={{ margin: "3px 0 0", fontSize: 12, color: "#94a3b8" }}>{step.time}</p>
+    </div>
+  </div>
+);
+
+export default function RainTriggerSteps({ steps = [] }) {
+  const isTriggered = steps.some((step) => step.status === "active");
+
+  return (
+    <div style={{ background: "#fff", borderRadius: 14, border: "0.5px solid #fca5a5", overflow: "hidden", fontFamily: "'Segoe UI', system-ui, sans-serif", maxWidth: 600 }}>
+      <style>{`@keyframes engPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }`}</style>
+
+      {/* Header */}
+      <div style={{ padding: "14px 20px", background: "#00377f", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <BellIcon />
+          <span style={{ fontSize: 16, fontWeight: 500, color: "#e6faff" }}>Rain trigger engine</span>
+        </div>
+        <div style={{ display: "flex", alignItems: "center", gap: 6, background: "rgba(239,68,68,0.22)", border: "1px solid rgba(252,165,165,0.4)", borderRadius: 20, padding: "4px 12px" }}>
+          <div style={{ width: 7, height: 7, borderRadius: "50%", background: isTriggered ? "#fca5a5" : "#93c5fd", animation: isTriggered ? "engPulse 1.2s ease-in-out infinite" : "none" }} />
+          <span style={{ fontSize: 12, color: isTriggered ? "#fca5a5" : "#bfdbfe", fontWeight: 500 }}>{isTriggered ? "Triggered" : "Idle"}</span>
+        </div>
+      </div>
+
+      {/* Steps */}
+      <div style={{ padding: "20px 20px 24px" }}>
+        {steps.length > 0
+          ? steps.map((step, i) => <Step key={step.id || i} step={step} isLast={i === steps.length - 1} />)
+          : <p style={{ margin: 0, fontSize: 13, color: "#94a3b8" }}>No rain trigger events yet.</p>}
+      </div>
+    </div>
+  );
+}
