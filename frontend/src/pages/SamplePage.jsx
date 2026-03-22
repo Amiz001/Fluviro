@@ -1,3 +1,5 @@
+import { useAuth } from '../../hooks/useAuth.js'
+
 const highlights = [
   {
     title: "Track Daily Usage",
@@ -23,6 +25,9 @@ const highlights = [
 ];
 
 function SamplePage() {
+
+  const { user } = useAuth();
+
   return (
     <main className="w-screen min-h-screen bg-slate-950 text-slate-100">
       <div className="mx-auto w-full max-w-6xl px-6 py-12 md:px-10 md:py-16">
@@ -31,7 +36,7 @@ function SamplePage() {
             Sample Dashboard
           </p>
           <h1 className="max-w-3xl text-4xl leading-tight font-bold md:text-5xl">
-            Save Water With Better Visibility, Better Habits, Better Outcomes
+            {"Hello, " + user.fname}
           </h1>
           <p className="mt-5 max-w-2xl text-xl text-white gloock font-extra-bold">
             This sample page demonstrates a clean front-end structure for your
