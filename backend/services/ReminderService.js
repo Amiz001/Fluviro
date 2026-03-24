@@ -2,7 +2,6 @@ import axios from "axios";
 import { DateTime } from "luxon";
 import Reminder from "../models/Reminder.js";
 import Notification from "../models/Notification.js";
-import WaterMeter from "../models/WaterMeter.js";
 
 const TIMEZONE = "Asia/Colombo";
 const fetchForecast = async (location) => {
@@ -55,22 +54,9 @@ export const checkRain = async (location, scheduledTime) => {
   }
 };
 
-// const getUserLocation = async (userId) => {
-//   try {
-//     const meter = await WaterMeter.findOne({ userId }).select("location");
-
-//     if (!meter || !meter.location) {
-//       console.warn(`No water meter location found for user ${userId}`);
-//       return null;
-//     }
-
-//     return { lat: meter.location.lat, lon: meter.location.lon };
-//   } catch (error) {
-//     console.error("Error in getUserLocation:", error.message);
-//     return null;
-//   }
-// };
 const getTodayName = () => DateTime.now().setZone(TIMEZONE).toFormat("EEEE");
+const getTodayDate = () =>
+  DateTime.now().setZone(TIMEZONE).toFormat("yyyy-MM-dd");
 
 const getTodayDateTime = (time) => {
   if (!time || typeof time !== "string") return null;
@@ -105,19 +91,23 @@ export const startReminderScheduler = () => {
     try {
       const now = DateTime.now().setZone(TIMEZONE).toJSDate();
       const todayName = getTodayName();
+      const todayDate = getTodayDate();
 
-      const reminders = await Reminder.find({ day: todayName });
+      // Current schema uses date/time. Keep legacy support for older records.
+      const reminders = await Reminder.find({
+        $or: [{ date: todayDate }, { day: todayName }],
+      });
 
       
       for (const reminder of reminders) {
-        const scheduledDateTime = getTodayDateTime(reminder.scheduledTime);
+        const reminderTime = reminder.time || reminder.scheduledTime;
+        const reminderMessage = reminder.notes || reminder.message || reminder.title;
+        const scheduledDateTime = getTodayDateTime(reminderTime);
 
         if (!scheduledDateTime) continue;
         if (!isTimeToNotify(scheduledDateTime, now, 1)) continue;
 
-      
-        const startToday = new Date();
-        startToday.setHours(0, 0, 0, 0);
+        const startToday = DateTime.now().setZone(TIMEZONE).startOf("day").toJSDate();
 
         const exists = await Notification.findOne({
           reminderId: reminder._id,
@@ -149,15 +139,19 @@ export const startReminderScheduler = () => {
           title: reminder.title,
           message: weather.rain
             ? `${prefix} Rain expected within 12 hours! (${weather.probability}%)`
-            : `${prefix} ${reminder.message}`,
+            : `${prefix} ${reminderMessage}`,
           type: weather.rain ? "rain" : "reminder",
-          scheduledTime: reminder.scheduledTime,
-          day: reminder.day,
+          scheduledTime: reminderTime,
+          day: todayName,
           createdAt: now,
         });
       }
     } catch (error) {
-      console.error("Scheduler error:", error);
+      if (error?.code === 11000) {
+        console.warn("Scheduler skipped duplicate notification record");
+      } else {
+        console.error("Scheduler error:", error);
+      }
     }
   }, 60000);
 };

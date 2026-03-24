@@ -15,29 +15,31 @@ const reminderSchema = new mongoose.Schema(
       trim: true,
     },
 
-    message: {
-      type: String,
+    date: {
+      type: String,       
       required: true,
+    },
+
+    time: {
+      type: String,      
+      required: true,
+    },
+
+    notes: {
+      type: String,
       trim: true,
+      default: null,
     },
 
-    scheduledTime: {
-      type: String,
-      required: true,
+    notifyEmail: {
+      type: Boolean,
+      default: false,
     },
 
-    day: {
-      type: String,
-      enum: [
-        "Monday",
-        "Tuesday",
-        "Wednesday",
-        "Thursday",
-        "Friday",
-        "Saturday",
-        "Sunday",
-      ],
-      required: true,
+
+    notifyNotification: {
+      type: Boolean,
+      default: false,
     },
 
     meterName: { type: String, default: null },
@@ -47,12 +49,13 @@ const reminderSchema = new mongoose.Schema(
       default: null,
     },
     location: {
-      lat: { type: Number, default: null },
-      lon: { type: Number, default: null },
+      lat:          { type: Number, default: null },
+      lon:          { type: Number, default: null },
       locationName: { type: String, default: null },
     },
   },
   { timestamps: true },
 );
+
 const Reminder = mongoose.model("Reminder", reminderSchema);
 export default Reminder;

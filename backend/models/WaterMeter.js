@@ -1,27 +1,38 @@
 import mongoose from "mongoose";
-const { Schema } = mongoose;
 
-const WaterMeterSchema = new Schema({
-  userId: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: "User",
-    required: true,
+const waterMeterSchema = new mongoose.Schema(
+  {
+    userId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+      index: true,
+    },
+    meterName: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    location: {
+      locationName: {
+        type: String,
+        default: null,
+      },
+      lat: {
+        type: Number,
+        default: null,
+      },
+      lon: {
+        type: Number,
+        default: null,
+      },
+    },
   },
-  meterName: {
-    type: String,
-    required: true,
-    default: "Home Meter",
-  },
-  location: {
-    locationName: { type: String, required: true },
-    lat: { type: Number, required: true },
-    lon: { type: Number, required: true },
-  },
-  status: {
-    type: String,
-    required: false,
-  },
-});
+  { timestamps: true }
+);
 
-const WaterMeter = mongoose.model("WaterMeter", WaterMeterSchema);
+waterMeterSchema.index({ userId: 1, meterName: 1 }, { unique: true });
+
+const WaterMeter = mongoose.model("WaterMeter", waterMeterSchema);
+
 export default WaterMeter;

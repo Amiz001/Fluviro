@@ -17,6 +17,7 @@ const LEGEND = [
 ];
 
 const FILTERS = ["All", "Active", "Done"];
+const TEMP_USER_ID = "6992db5cd2d82cc88e1ec0e0";
 
 const INITIAL_REMINDERS = [];
 
@@ -39,13 +40,6 @@ function calculateStats(reminders, notifications) {
   return { active, dueNow, completed };
 }
 
-function getDayFromDate(dateText) {
-  if (!dateText) return undefined;
-  const [yy, mm, dd] = dateText.split("-").map(Number);
-  const date = new Date(yy, (mm || 1) - 1, dd || 1);
-  return date.toLocaleDateString("en-US", { weekday: "long" });
-}
-
 function getNextDateFromDay(dayName) {
   const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
   const target = days.indexOf(dayName);
@@ -64,20 +58,27 @@ function getNextDateFromDay(dayName) {
 }
 
 function toUiReminder(apiReminder) {
+  const normalizedDate =
+    apiReminder.date || getNextDateFromDay(apiReminder.day);
+  const normalizedTime = apiReminder.time || apiReminder.scheduledTime || "";
+
   return {
     id: apiReminder._id,
     title: apiReminder.title,
-    time: apiReminder.scheduledTime,
-    date: getNextDateFromDay(apiReminder.day),
+    time: normalizedTime,
+    date: normalizedDate,
     due: false,
     done: false,
-    desc: apiReminder.message || "",
+    desc: apiReminder.notes || apiReminder.message || "",
+    notifyEmail: !!apiReminder.notifyEmail,
+    notifyNotification: !!apiReminder.notifyNotification,
     tags: [{ label: "Active", bg: "#f0fdf4", color: "#16a34a" }],
   };
 }
 
 export default function ReminderDashboard() {
   const { user } = useAuth();
+  const activeUserId = user?._id || TEMP_USER_ID;
   const [reminders, setReminders]         = useState(INITIAL_REMINDERS);
   const [activeFilter, setActiveFilter]   = useState("All");
   const [showExport, setShowExport]       = useState(false);
@@ -87,13 +88,13 @@ export default function ReminderDashboard() {
 
   useEffect(() => {
     const loadReminders = async () => {
-      if (!user?._id) {
+      if (!activeUserId) {
         setReminders([]);
         return;
       }
 
       try {
-        const response = await reminderAPI.getReminders(user._id);
+        const response = await reminderAPI.getReminders(activeUserId);
         setReminders((response.data || []).map(toUiReminder));
       } catch (error) {
         console.error("Failed to fetch reminders", error);
@@ -101,7 +102,7 @@ export default function ReminderDashboard() {
     };
 
     loadReminders();
-  }, [user?._id]);
+  }, [activeUserId]);
 
   const filteredReminders = useMemo(() => filterReminders(reminders, activeFilter), [activeFilter, reminders]);
   const stats             = useMemo(() => calculateStats(reminders, notifications), [reminders, notifications]);
@@ -126,23 +127,28 @@ export default function ReminderDashboard() {
 
   const handleSaveReminder = async (form) => {
     if (!form?.title || !form?.date || !form?.time) return false;
-    if (!user?._id) {
-      window.alert("Please login to save reminders.");
-      return false;
-    }
 
     const payload = {
-      userId: user._id,
+      userId: activeUserId,
       title: form.title,
-      message: form.notes?.trim() || form.title,
+      notes: form.notes?.trim() || "",
       time: form.time,
-      day: getDayFromDate(form.date),
+      date: form.date,
+      notifyEmail: !!form.notifyEmail,
+      notifyNotification: !!form.notifyNotification,
     };
     
     if (editingReminder) {
       try {
         const response = await reminderAPI.updateReminder(editingReminder.id, payload);
-        const updated = toUiReminder(response.data?.reminder || { ...payload, _id: editingReminder.id, scheduledTime: form.time, day: payload.day });
+        const updated = toUiReminder(
+          response.data?.reminder || {
+            ...payload,
+            _id: editingReminder.id,
+            time: form.time,
+            date: form.date,
+          },
+        );
         setReminders((prev) => prev.map((r) => (r.id === editingReminder.id ? { ...r, ...updated } : r)));
       } catch (error) {
         console.error("Failed to update reminder", error);
@@ -154,7 +160,14 @@ export default function ReminderDashboard() {
     } else {
       try {
         const response = await reminderAPI.createReminder(payload);
-        const created = toUiReminder(response.data?.reminder || { ...payload, _id: `${Date.now()}`, scheduledTime: form.time, day: payload.day });
+        const created = toUiReminder(
+          response.data?.reminder || {
+            ...payload,
+            _id: `${Date.now()}`,
+            time: form.time,
+            date: form.date,
+          },
+        );
         setReminders((prev) => [created, ...prev]);
       } catch (error) {
         console.error("Failed to create reminder", error);
