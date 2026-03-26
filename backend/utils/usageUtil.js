@@ -21,8 +21,8 @@ export const checkLimit = async (meterName, userId) => {
     });
 
     if (!usageLimit) {
-      console.log("Usage limit not found for the given meter and user ID");
-      throw new Error("Usage limit not found");
+      console.log("Usage limit not found for the given meter and user ID - limits are optional");
+      return false;
     }
 
     //Get the current usage for the current day and compare it with the limit

@@ -43,3 +43,16 @@ export const addMeter = async (req, res) => {
     res.status(500).json({ message: error });
   }
 };
+
+//Retreive water meters
+export const getMeters = async (req, res) => {
+  try {
+    const { userId } = req.params;
+    const waterMeters = await WaterMeter.find({ userId: userId });
+    res.status(200).json({ waterMeters });
+  } catch (error) {
+    res
+      .status(500)
+      .json({ message: "Error while fetching water meters " + error });
+  }
+};

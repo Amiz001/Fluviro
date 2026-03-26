@@ -31,6 +31,14 @@ export const addReading = async (req, res) => {
       return res.status(404).json({ message: "Water meter not found" });
     }
 
+    //Check if the water usage would exceed the limit BEFORE saving
+    const limitExceeded = await checkLimit(meterName, userId);
+    if (limitExceeded) {
+      return res.status(400).json({
+        message: "Usage limit exceeded for the given meter",
+      });
+    }
+
     const newReading = new MeterReading({
       userId,
       meterName,
@@ -40,14 +48,6 @@ export const addReading = async (req, res) => {
     });
 
     await newReading.save();
-    //checking if the water usage is exeeded the limit
-    const limitExceeded = await checkLimit(meterName, userId);
-    if (limitExceeded) {
-      return res.status(400).json({
-        message: "Usage limit exceeded for the given meter",
-      });
-    }
-
     res.status(200).json({ message: "New reading added successfully" });
   } catch (error) {
     res
@@ -58,7 +58,6 @@ export const addReading = async (req, res) => {
 
 //Loading all meter readings
 export const loadReadings = async (req, res) => {
-
   console.log("Loading all meter readings\n");
   try {
     const readings = await MeterReading.find({});
@@ -103,7 +102,8 @@ export const updateReading = async (req, res) => {
     // Ensure the old meterName is provided to find the correct reading
     if (!oldMeterName || !timeStamp) {
       return res.status(400).json({
-        message: "Current meterName and timestamp are required to identify the reading",
+        message:
+          "Current meterName and timestamp are required to identify the reading",
       });
     }
 
@@ -140,13 +140,23 @@ export const getSummary = async (req, res) => {
     const userId = req.params.id;
     const { summaryBy, date, week, month, year, meterName } = req.query;
 
-    switch (summaryBy) {
-      case "day":
-        const dayStart = new Date(date);
-        dayStart.setHours(0, 0, 0, 0);
+    if (!meterName) {
+      return res.status(400).json({ message: "meterName is required" });
+    }
 
-        const dayEnd = new Date(date);
-        dayEnd.setHours(23, 59, 59, 999);
+    switch (summaryBy) {
+      //Daily water usage
+      case "day": {
+        const [dayYear, dayMonth, day] = (date || "").split("-").map(Number);
+
+        if (!dayYear || !dayMonth || !day) {
+          return res
+            .status(400)
+            .json({ message: "Invalid date format. Use YYYY-MM-DD" });
+        }
+
+        const dayStart = new Date(dayYear, dayMonth - 1, day, 0, 0, 0, 0);
+        const dayEnd = new Date(dayYear, dayMonth - 1, day, 23, 59, 59, 999);
 
         const dayReadings = await MeterReading.find({
           userId: userId,
@@ -154,14 +164,38 @@ export const getSummary = async (req, res) => {
           timeStamp: { $gte: dayStart, $lte: dayEnd },
         });
 
-        console.log("\nReadings for day " + date + ": " + dayReadings);
-        return res.status(200).json({ readings: dayReadings });
+        console.log("Daily Readings received");
+        const dailyUsage =
+          dayReadings.length > 1
+            ? dayReadings[dayReadings.length - 1].reading -
+              dayReadings[0].reading
+            : 0;
 
-      case "week":
-        const weekStart = new Date(year, month - 1, (week - 1) * 7 + 1);
-        const weekEnd = new Date(year, month - 1, week * 7);
+        return res
+          .status(200)
+          .json({ readings: dayReadings, usage: dailyUsage });
+      }
 
-        const lastDay = new Date(year, month, 0).getDate();
+      //Weekly water usage
+      case "week": {
+        const parsedWeek = Number(week);
+        const parsedMonth = Number(month);
+        const parsedYear = Number(year);
+
+        if (!parsedWeek || !parsedMonth || !parsedYear) {
+          return res.status(400).json({
+            message: "week, month and year are required for weekly summary",
+          });
+        }
+
+        const weekStart = new Date(
+          parsedYear,
+          parsedMonth - 1,
+          (parsedWeek - 1) * 7 + 1,
+        );
+        const weekEnd = new Date(parsedYear, parsedMonth - 1, parsedWeek * 7);
+
+        const lastDay = new Date(parsedYear, parsedMonth, 0).getDate();
         if (weekEnd.getDate() > lastDay) weekEnd.setDate(lastDay);
 
         weekStart.setHours(0, 0, 0, 0);
@@ -173,24 +207,56 @@ export const getSummary = async (req, res) => {
           timeStamp: { $gte: weekStart, $lte: weekEnd },
         });
 
-        console.log("\nReadings for the week " + week + ": " + weekReadings);
-        return res.status(200).json({ readings: weekReadings });
+        console.log("\nWeekly Readings received");
+        const weeklyUsage =
+          weekReadings.length > 1
+            ? weekReadings[weekReadings.length - 1].reading -
+              weekReadings[0].reading
+            : 0;
+        return res
+          .status(200)
+          .json({ readings: weekReadings, usage: weeklyUsage });
+      }
 
-      case "month":
+      //Monthly water usage
+      case "month": {
+        const parsedMonth = Number(month);
+        const parsedYear = Number(year);
+
+        if (!parsedMonth || !parsedYear) {
+          return res.status(400).json({
+            message: "month and year are required for monthly summary",
+          });
+        }
+
         const monthReadings = await MeterReading.find({
           userId: userId,
           meterName: meterName,
           timeStamp: {
-            $gte: new Date(year, month - 1, 1),
-            $lt: new Date(year, month, 1),
+            $gte: new Date(parsedYear, parsedMonth - 1, 1),
+            $lt: new Date(parsedYear, parsedMonth, 1),
           },
         });
 
-        console.log("\nReadings for the month " + month + ": " + monthReadings);
-        return res.status(200).json({ readings: monthReadings });
+        console.log("\nMonthly data received");
+        const monthlyUsage =
+          monthReadings.length > 1
+            ? monthReadings[monthReadings.length - 1].reading -
+              monthReadings[0].reading
+            : 0;
+        return res
+          .status(200)
+          .json({ readings: monthReadings, usage: monthlyUsage });
+      }
+
+      default:
+        return res.status(400).json({ message: "Invalid summaryBy value" });
     }
   } catch (error) {
-    res.status(500).json({ message: error });
+    console.error("Error fetching summary:", error);
+    res
+      .status(500)
+      .json({ message: "Error while fetching summary", error: error.message });
   }
 };
 
