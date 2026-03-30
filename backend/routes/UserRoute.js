@@ -18,7 +18,7 @@ router.post("/reset-password", verifyToken, resetPassword);
 router.get("/email/:email", verifyToken, isAdmin, getUserByEmail);
 
 router.get("/", verifyToken, isAdmin, getUsers);
-router.get("/:id", verifyToken, isAdmin, getUserById);
+router.get("/:id", verifyToken, getUserById);
 router.post("/", verifyToken, isAdmin, upload.single("profilePhoto"), addUser);
 router.put("/:id", verifyToken, isAdmin, updateUser);
 router.delete("/:id", verifyToken, isAdmin, deleteUser);
