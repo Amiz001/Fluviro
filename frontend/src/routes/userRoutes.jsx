@@ -5,6 +5,7 @@ import DashboardLayout from "../pages/user/_layout";
 
 import UsageScreen from "../pages/user/WaterUsage/UsageScreen";
 import UsagePatternScreen from "../pages/user/WaterUsage/UsagePatternScreen";
+import BillCalculationScreen from "../pages/user/WaterUsage/BillCalculationScreen";
 
 const UserRoutes = () => {
   return (
@@ -26,6 +27,8 @@ const UserRoutes = () => {
       {/*Water Usage Screens*/}
       <Route path="usage" element={<UsageScreen />} />
       <Route path="usage-pattern" element={<UsagePatternScreen />} />
+      <Route path="bill-calculation" element={<BillCalculationScreen />} />
+      
     </Routes>
   );
 };

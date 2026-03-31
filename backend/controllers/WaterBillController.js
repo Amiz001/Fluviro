@@ -48,9 +48,6 @@ export const calcBill = async (req, res) => {
       const bill = waterRate.serviceCharge + waterUsage * waterRate.rate;
 
       console.log("\nWater Bill: " + bill);
-      res
-        .status(200)
-        .json({ waterBill: bill, message: "Water bill calculated..." });
 
       //Saving the calculated bill to the DB
       const newBill = new WaterBill({
@@ -66,7 +63,15 @@ export const calcBill = async (req, res) => {
       });
 
       await newBill.save();
-      res.status(200).json({ message: "New Bill added successfully" });
+
+      res.status(200).json({
+        waterBill: bill,
+        startingUnits: firstReading,
+        endingUnits: lastReading,
+        totalUnits: waterUsage,
+        serviceCharge: waterRate.serviceCharge,
+        message: "Water bill calculated successfully",
+      });
     } else {
       console.log("\nExisting bill returned...");
       res.status(200).json({ ExistingBill: monthlyBill }); //Returning the current existing bill in DB

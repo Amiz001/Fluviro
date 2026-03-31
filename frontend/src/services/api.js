@@ -60,6 +60,13 @@ export const userAPI = {
 
   getAllWaterMeters: () => axiosInstance.get(`/meters/meter`),
   getWaterMeters: (userId) => axiosInstance.get(`/meters/meter/${userId}`),
+
+  //Get water bill
+  calculateBill: (userId, payload) =>
+    axiosInstance.post(`/bills/bill/${userId}`, payload),
+
+  //Get all water rates
+  getWaterRates: () => axiosInstance.get(`/rates/rates`),
   
 };
 

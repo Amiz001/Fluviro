@@ -764,17 +764,17 @@ const UsageScreen = () => {
       {/* Modal Overlay */}
       {showModal && (
         <div
-          className="fixed inset-0 z-50 flex items-start justify-center pt-16 bg-[#1C1C1C]/50"
+          className="fixed inset-0 z-50 flex items-start justify-center pt-40 bg-[#1C1C1C]/85"
           onClick={(e) => e.target === e.currentTarget && setShowModal(false)}
         >
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md mx-4 overflow-hidden">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-xl mx-4 overflow-hidden">
             {/* Modal Header */}
             <div className="bg-[#00377F] px-6 py-5 flex items-center justify-between">
               <div>
-                <h3 className="text-white font-semibold text-base">
+                <h1 className="text-white font-semibold text-xl">
                   Add meter reading
-                </h3>
-                <p className="text-[#E6FAFF] text-xs opacity-70 mt-0.5">
+                </h1>
+                <p className="text-[#E6FAFF] text-sm opacity-70 mt-0.5">
                   {form.meterName ||
                     selectedMeter?.meterName ||
                     "Meter #4821-A"}
