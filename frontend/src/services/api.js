@@ -18,7 +18,8 @@ export const userAPI = {
 
   //Get all water meter readings
   getMeterReadings: () => axiosInstance.get(`/readings`),
-  addMeterReading: (payload) => axiosInstance.post(`/readings/new-reading`, payload),
+  addMeterReading: (payload) =>
+    axiosInstance.post(`/readings/new-reading`, payload),
   updateMeterReading: (userId, payload) =>
     axiosInstance.put(`/readings/update-reading/${userId}`, payload),
   deleteMeterReading: (readingId) =>
@@ -47,7 +48,19 @@ export const userAPI = {
     );
   },
 
+  getDailyUsageLimit: (userId, meterName) => {
+    return axiosInstance.get(
+      `/usage/current-limit/${userId}?meterName=${meterName}`,
+    );
+  },
+  addUsageLimit: (userId, payload) =>
+    axiosInstance.post(`/usage/add-limit/${userId}`, payload),
+  updateUsageLimit: (userId, payload) =>
+    axiosInstance.put(`/usage/change-limit/${userId}`, payload),
+
+  getAllWaterMeters: () => axiosInstance.get(`/meters/meter`),
   getWaterMeters: (userId) => axiosInstance.get(`/meters/meter/${userId}`),
+  
 };
 
 // Admin endpoints

@@ -4,6 +4,7 @@ import ProtectedRoute from "./ProtectedRoute";
 import DashboardLayout from "../pages/user/_layout";
 
 import UsageScreen from "../pages/user/WaterUsage/UsageScreen";
+import UsagePatternScreen from "../pages/user/WaterUsage/UsagePatternScreen";
 
 const UserRoutes = () => {
   return (
@@ -24,6 +25,7 @@ const UserRoutes = () => {
 
       {/*Water Usage Screens*/}
       <Route path="usage" element={<UsageScreen />} />
+      <Route path="usage-pattern" element={<UsagePatternScreen />} />
     </Routes>
   );
 };

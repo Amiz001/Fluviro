@@ -6,6 +6,13 @@ import { checkLimit } from "../utils/usageUtil.js";
 export const addReading = async (req, res) => {
   try {
     const { userId, meterName, timeStamp, reading } = req.body;
+    const nextReadingValue = Number(reading);
+
+    if (!Number.isFinite(nextReadingValue)) {
+      return res.status(400).json({
+        message: "Invalid reading value",
+      });
+    }
 
     const frequentReadings = await MeterReading.findOne({
       meterName: meterName,
@@ -31,11 +38,19 @@ export const addReading = async (req, res) => {
       return res.status(404).json({ message: "Water meter not found" });
     }
 
-    //Check if the water usage would exceed the limit BEFORE saving
-    const limitExceeded = await checkLimit(meterName, userId);
-    if (limitExceeded) {
+    const lastReading = await MeterReading.findOne({
+      userId: userId,
+      meterName: meterName,
+    }).sort({ timeStamp: -1, _id: -1 });
+
+    if (
+      lastReading &&
+      Number.isFinite(Number(lastReading.reading)) &&
+      nextReadingValue < Number(lastReading.reading)
+    ) {
       return res.status(400).json({
-        message: "Usage limit exceeded for the given meter",
+        message:
+          "New reading cannot be less than the last recorded meter reading",
       });
     }
 
@@ -43,7 +58,7 @@ export const addReading = async (req, res) => {
       userId,
       meterName,
       timeStamp,
-      reading: Number(reading),
+      reading: nextReadingValue,
       location: existingWaterMeter.location,
     });
 

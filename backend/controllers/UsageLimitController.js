@@ -1,4 +1,5 @@
 import UsageLimit from "../models/UsageLimit.js";
+import WaterMeter from "../models/WaterMeter.js";
 
 //Adding a new usage limit
 export const addLimit = async (req, res) => {
@@ -63,6 +64,48 @@ export const updateLimit = async (req, res) => {
     res
       .status(500)
       .json({ message: "Error while updating usage limit : " + error });
+  }
+};
+
+//Get current daily usage limit for a given meter
+export const getCurrentLimit = async (req, res) => {
+  try {
+    const userId = req.params.id;
+    const { meterName } = req.query;
+
+    if (!meterName) {
+      return res.status(400).json({ message: "meterName is required" });
+    }
+
+    const meter = await WaterMeter.findOne({ userId, meterName });
+
+    if (!meter) {
+      return res.status(404).json({ message: "Water meter not found" });
+    }
+
+    const usageLimit = await UsageLimit.findOne({ userId, meterId: meter._id });
+
+    if (!usageLimit) {
+      return res.status(200).json({
+        userId,
+        meterId: meter._id,
+        meterName,
+        limit: null,
+        hasLimit: false,
+      });
+    }
+
+    return res.status(200).json({
+      userId,
+      meterId: meter._id,
+      meterName,
+      limit: usageLimit.limit,
+      hasLimit: true,
+    });
+  } catch (error) {
+    return res
+      .status(500)
+      .json({ message: "Error while fetching usage limit : " + error });
   }
 };
 

@@ -56,3 +56,15 @@ export const getMeters = async (req, res) => {
       .json({ message: "Error while fetching water meters " + error });
   }
 };
+
+//Retrieve all water meters in the system
+export const getAllMeters = async (req, res) => {
+  try {
+    const waterMeters = await WaterMeter.find({});
+    res.status(200).json({ waterMeters });
+  } catch (error) {
+    res
+      .status(500)
+      .json({ message: "Error while fetching all water meters " + error });
+  }
+};

@@ -123,6 +123,7 @@ const UsageScreen = () => {
   );
   const [weeklyDateRangeLabel, setWeeklyDateRangeLabel] = useState("");
   const [dailyUsage, setDailyUsage] = useState(0);
+  const [dailyUsageLimit, setDailyUsageLimit] = useState(null);
 
   const now = new Date();
   const [selectedWeek, setSelectedWeek] = useState(
@@ -364,6 +365,21 @@ const UsageScreen = () => {
     }
   };
 
+  //Getting wter usage limit
+  const fetchDailyUsageLimit = async () => {
+    try {
+      const meterName = selectedMeter?.meterName || selectedMeter?.name;
+      if (!userId || !meterName) {
+        return;
+      }
+      const response = await userAPI.getDailyUsageLimit(userId, meterName);
+      const limitData = response?.data || {};
+      setDailyUsageLimit(limitData.limit || null);
+    } catch (error) {
+      console.error("Failed to fetch daily usage limit:", error);
+    }
+  };
+
   useEffect(() => {
     fetchMeters();
   }, [userId]);
@@ -382,6 +398,7 @@ const UsageScreen = () => {
     fetchWeeklyUsage();
     fetchMonthlyUsage();
     fetchMeterReadings();
+    fetchDailyUsageLimit();
   }, [
     userId,
     selectedMeter,
@@ -395,14 +412,19 @@ const UsageScreen = () => {
       {/* Header */}
       <div className="flex items-center justify-between mb-7">
         <div>
-          <h1 className="text-5xl font-semibold text-[#1C1C1C] tracking-tight">
+          <p className="text-xs font-semibold tracking-widest text-[#2695EB] uppercase mb-1">
+            Usage details
+          </p>
+          <h1 className="text-5xl font-semibold text-[#1C1C1C] tracking-tight leading-tight">
             Water Usage
           </h1>
-          <p className="text-lg text-[#00377F] mt-2 ml-1">
-            {monthlyUsageMonth || currentMonthName} ·{" "}
-            {selectedMeter?.meterName || "Meter #4821-A"}
+          <p className="text-sm text-[#1C1C1C] opacity-50 mt-2 max-w-lg leading-relaxed">
+            A meticulous record of hydrological activity. This ledger visualises
+            temporal consumption gradients, allowing for precise identification
+            of volumetric trends and conservation opportunities.
           </p>
         </div>
+
         <div className="flex items-center gap-3">
           {/* Meter Dropdown */}
           <div className="relative">
@@ -514,12 +536,20 @@ const UsageScreen = () => {
           <div className="mt-4">
             <div className="flex justify-between text-xs text-[#1C1C1C] opacity-50 mb-1">
               <span>Daily limit</span>
-              <span>{dailyUsage} / 100 Units</span>
+              <span>
+                {dailyUsage} / {dailyUsageLimit || 100} Units
+              </span>
             </div>
             <div className="w-full bg-[#E6FAFF] rounded-full h-1.5">
               <div
-                className="bg-[#2695EB] h-1.5 rounded-full"
-                style={{ width: `${Math.min((dailyUsage / 100) * 100, 100)}%` }}
+                className={`h-1.5 rounded-full transition-colors duration-300 ${
+                  dailyUsage > (dailyUsageLimit || 100)
+                    ? "bg-[#E24B4A]"
+                    : "bg-[#2695EB]"
+                }`}
+                style={{
+                  width: `${Math.min((dailyUsage / (dailyUsageLimit || 100)) * 100, 100)}%`,
+                }}
               />
             </div>
           </div>
