@@ -9,6 +9,7 @@ import {
   ResponsiveContainer,
   ReferenceLine,
 } from "recharts";
+import { useNavigate } from "react-router-dom";
 import { userAPI } from "../../../services/api";
 import { useAuth } from "../../../hooks/useAuth";
 
@@ -105,15 +106,22 @@ const CustomTooltip = ({ active, payload, label }) => {
 
 const UsageScreen = () => {
   const { user } = useAuth();
+  const navigate = useNavigate();
 
   const [showModal, setShowModal] = useState(false);
+  const [showAddMeterModal, setShowAddMeterModal] = useState(false);
   const [form, setForm] = useState({
     meterName: "",
     reading: "",
     date: "",
     time: "",
   });
+  const [newMeterForm, setNewMeterForm] = useState({
+    meterName: "",
+    locationString: "",
+  });
   const [submitted, setSubmitted] = useState(false);
+  const [submittingMeter, setSubmittingMeter] = useState(false);
 
   const [monthlyUsage, setMonthlyUsage] = useState(0);
   const [monthlyUsageMonth, setMonthlyUsageMonth] = useState("");
@@ -175,6 +183,7 @@ const UsageScreen = () => {
       ? Number((currentMinReading + 0.1).toFixed(1))
       : undefined;
 
+  //Adding new water meter reading
   const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -250,7 +259,7 @@ const UsageScreen = () => {
   };
 
   //Retreive water meters available for the given user ID
-  const fetchMeters = async () => {
+  const fetchMeters = async (preferredMeterName = "") => {
     if (!userId) {
       return;
     }
@@ -261,11 +270,55 @@ const UsageScreen = () => {
 
       setWaterMeters(meters);
 
-      if (!selectedMeter && meters.length > 0) {
+      const preferredMeter = preferredMeterName
+        ? meters.find(
+            (meter) => (meter?.meterName || meter?.name) === preferredMeterName,
+          )
+        : null;
+
+      if (preferredMeter) {
+        setSelectedMeter(preferredMeter);
+      } else if (!selectedMeter && meters.length > 0) {
         setSelectedMeter(meters[0]);
       }
     } catch (error) {
       console.error("Failed to fetch water meters:", error);
+    }
+  };
+
+  const handleAddMeterSubmit = async (e) => {
+    e.preventDefault();
+
+    const meterName = newMeterForm.meterName.trim();
+    const locationString = newMeterForm.locationString.trim();
+
+    if (!userId) {
+      window.alert("Please login before adding a water meter.");
+      return;
+    }
+
+    if (!meterName || !locationString) {
+      window.alert("Please fill meter name and location.");
+      return;
+    }
+
+    try {
+      setSubmittingMeter(true);
+      await userAPI.addWaterMeter({
+        userId,
+        meterName,
+        locationString,
+      });
+
+      await fetchMeters(meterName);
+      setShowAddMeterModal(false);
+      setNewMeterForm({ meterName: "", locationString: "" });
+      setForm((prev) => ({ ...prev, meterName }));
+    } catch (error) {
+      console.error("Failed to add water meter:", error);
+      window.alert(error?.response?.data?.message || "Failed to add meter.");
+    } finally {
+      setSubmittingMeter(false);
     }
   };
 
@@ -446,26 +499,51 @@ const UsageScreen = () => {
             {dropdownOpen && (
               <div className="absolute top-full left-0 mt-2 w-56 bg-white border border-[#E6FAFF] rounded-xl shadow-lg z-50">
                 {waterMeters.length > 0 ? (
-                  waterMeters.map((meter) => (
-                    <button
-                      key={meter._id || meter.id || meter.meterName}
-                      onClick={() => {
-                        setSelectedMeter(meter);
-                        setDropdownOpen(false);
-                      }}
-                      className={`w-full text-left px-5 py-3 hover:bg-[#F0EBE8] transition-colors ${
-                        (selectedMeter?._id || selectedMeter?.id) ===
-                        (meter._id || meter.id)
-                          ? "bg-[#E6FAFF] text-[#00377F] font-medium"
-                          : "text-[#1C1C1C]"
-                      }`}
-                    >
-                      {meter.meterName}
-                    </button>
-                  ))
+                  <>
+                    {waterMeters.map((meter) => (
+                      <button
+                        key={meter._id || meter.id || meter.meterName}
+                        onClick={() => {
+                          setSelectedMeter(meter);
+                          setDropdownOpen(false);
+                        }}
+                        className={`w-full text-left px-5 py-3 hover:bg-[#F0EBE8] transition-colors ${
+                          (selectedMeter?._id || selectedMeter?.id) ===
+                          (meter._id || meter.id)
+                            ? "bg-[#E6FAFF] text-[#00377F] font-medium"
+                            : "text-[#1C1C1C]"
+                        }`}
+                      >
+                        {meter.meterName}
+                      </button>
+                    ))}
+
+                    <div className="border-t border-[#E6FAFF] p-2">
+                      <button
+                        onClick={() => {
+                          setDropdownOpen(false);
+                          setShowAddMeterModal(true);
+                        }}
+                        className="w-full text-left px-3 py-2 rounded-lg bg-[#E6FAFF] hover:bg-[#D4F2FF] text-[#00377F] text-sm font-medium transition-colors"
+                      >
+                        + New water meter
+                      </button>
+                    </div>
+                  </>
                 ) : (
-                  <div className="px-5 py-3 text-sm text-[#1C1C1C] opacity-50">
-                    No meters available
+                  <div className="p-2">
+                    <div className="px-3 py-2 text-sm text-[#1C1C1C] opacity-50">
+                      No meters available
+                    </div>
+                    <button
+                      onClick={() => {
+                        setDropdownOpen(false);
+                        setShowAddMeterModal(true);
+                      }}
+                      className="w-full text-left px-3 py-2 rounded-lg bg-[#E6FAFF] hover:bg-[#D4F2FF] text-[#00377F] text-sm font-medium transition-colors"
+                    >
+                      + New water meter
+                    </button>
                   </div>
                 )}
               </div>
@@ -659,7 +737,16 @@ const UsageScreen = () => {
           <h2 className="text-base font-semibold text-[#1C1C1C]">
             Recent meter readings
           </h2>
-          <button className="text-xs text-[#2695EB] hover:text-[#00377F] font-medium transition-colors">
+          <button
+            onClick={() => {
+              const meterName = selectedMeter?.meterName || "";
+              const query = meterName
+                ? `?meterName=${encodeURIComponent(meterName)}`
+                : "";
+              navigate(`/user/all-readings${query}`);
+            }}
+            className="text-xs text-[#2695EB] hover:text-[#00377F] font-medium transition-colors"
+          >
             View all →
           </button>
         </div>
@@ -762,6 +849,94 @@ const UsageScreen = () => {
       </div>
 
       {/* Modal Overlay */}
+      {showAddMeterModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-start justify-center pt-40 bg-[#1C1C1C]/85"
+          onClick={(e) =>
+            e.target === e.currentTarget && setShowAddMeterModal(false)
+          }
+        >
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-xl mx-4 overflow-hidden">
+            <div className="bg-[#00377F] px-6 py-5 flex items-center justify-between">
+              <div>
+                <h1 className="text-white font-semibold text-xl">
+                  Add new water meter
+                </h1>
+                <p className="text-[#E6FAFF] text-sm opacity-70 mt-0.5">
+                  Create a meter by name and location
+                </p>
+              </div>
+              <button
+                onClick={() => setShowAddMeterModal(false)}
+                className="text-white opacity-60 hover:opacity-100 transition-opacity text-xl leading-none"
+              >
+                ×
+              </button>
+            </div>
+
+            <form
+              onSubmit={handleAddMeterSubmit}
+              className="px-6 py-5 space-y-4"
+            >
+              <div>
+                <label className="block text-xs font-medium text-[#00377F] uppercase tracking-wide mb-1.5">
+                  Meter name
+                </label>
+                <input
+                  type="text"
+                  value={newMeterForm.meterName}
+                  onChange={(e) =>
+                    setNewMeterForm((prev) => ({
+                      ...prev,
+                      meterName: e.target.value,
+                    }))
+                  }
+                  placeholder="e.g. Main Line Meter"
+                  required
+                  className="w-full border border-[#E6FAFF] rounded-xl px-4 py-2.5 text-[#1C1C1C] text-sm focus:outline-none focus:border-[#2695EB] focus:ring-2 focus:ring-[#E6FAFF] transition bg-[#F0EBE8]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-[#00377F] uppercase tracking-wide mb-1.5">
+                  Location
+                </label>
+                <input
+                  type="text"
+                  value={newMeterForm.locationString}
+                  onChange={(e) =>
+                    setNewMeterForm((prev) => ({
+                      ...prev,
+                      locationString: e.target.value,
+                    }))
+                  }
+                  placeholder="e.g. Colombo 05"
+                  required
+                  className="w-full border border-[#E6FAFF] rounded-xl px-4 py-2.5 text-[#1C1C1C] text-sm focus:outline-none focus:border-[#2695EB] focus:ring-2 focus:ring-[#E6FAFF] transition bg-[#F0EBE8]"
+                />
+              </div>
+
+              <div className="flex gap-3 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setShowAddMeterModal(false)}
+                  className="flex-1 border border-[#E6FAFF] text-[#1C1C1C] text-sm font-medium py-2.5 rounded-xl hover:bg-[#F0EBE8] transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={submittingMeter}
+                  className="flex-1 bg-[#00377F] hover:bg-[#2695EB] text-white text-sm font-medium py-2.5 rounded-xl transition-colors disabled:opacity-60"
+                >
+                  {submittingMeter ? "Saving..." : "Save meter"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
       {showModal && (
         <div
           className="fixed inset-0 z-50 flex items-start justify-center pt-40 bg-[#1C1C1C]/85"
