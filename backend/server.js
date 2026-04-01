@@ -3,9 +3,9 @@ import cors from "cors";
 import dotenv from "dotenv";
 import connectDB from "./config/db.js";
 import { startReminderScheduler } from "./services/ReminderService.js";
-
 import ReminderRoutes from "./routes/reminderRoutes.js";
 import NotificationRoutes from "./routes/NotificationRoutes.js";
+
 
 dotenv.config();
 connectDB();
@@ -14,7 +14,6 @@ const app = express();
 
 app.use(cors());
 app.use(express.json());
-
 app.use("/api/reminders", ReminderRoutes);
 app.use("/api/notifications", NotificationRoutes);
 

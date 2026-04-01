@@ -10,8 +10,9 @@ if (isInitializing) {
 
   console.log("Protected route user: " + user)
 
+  // Temporary: allow dashboard access without login route.
   if (!user) {
-    return <Navigate to="/" replace />;
+    return <Outlet />;
   }
 
   if (allowedRoles.length > 0 && !allowedRoles.includes(user.role)) {
