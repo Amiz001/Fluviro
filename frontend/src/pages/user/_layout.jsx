@@ -1,11 +1,17 @@
 import { useState, useCallback } from "react";
 import { useAuth } from '../../hooks/useAuth.js'
 
-import Usage from './Usage.jsx'
 import Activities from './Activities.jsx'
 import Dashboard from './Dashboard.jsx'
 import Reminders from './Reminders.jsx'
 import Reports from './Reports.jsx'
+
+//Water usage imports
+import UsageScreen from "./WaterUsage/UsageScreen.jsx";
+import UsagePatternScreen from "./WaterUsage/UsagePatternScreen.jsx";
+import BillCalculationScreen from "./WaterUsage/BillCalculationScreen.jsx";
+import AllReadingsScreen from "./WaterUsage/AllReadingsScreen.jsx";
+
 import { Ico } from '../../components/Icons.jsx'
 
 import Sidebar from '../../components/Sidebar.jsx'
@@ -38,6 +44,9 @@ const GlobalStyle = () => (
 const PAGE_META = {
   dashboard:  {title:"Dashboard",       sub:"Plan, prioritize, and accomplish your tasks with ease."},
   usage:      {title:"Usage Analytics", sub:"Zone-by-zone water consumption breakdown."},
+  "all-readings":   {title:"All Readings",     sub:"View and manage recorded water meter readings."},
+  "usage-pattern":  {title:"Usage Pattern",    sub:"Analyze hourly and daily usage trends."},
+  "bill-calculation": {title:"Bill Calculation", sub:"Calculate monthly water bills using configured rates."},
   activities: {title:"Activities",      sub:"Team actions and system events log."},
   reminders:  {title:"Reminders",       sub:"Stay ahead of maintenance and audits."},
   reports:    {title:"Reports",         sub:"Download and review historical data."},
@@ -58,7 +67,16 @@ const Skel = () => (
   </div>
 );
 
-const PAGE_COMPS = {dashboard:Dashboard,usage:Usage,activities:Activities,reminders:Reminders,reports:Reports};
+const PAGE_COMPS = {
+  dashboard: Dashboard,
+  usage: UsageScreen,
+  "all-readings": AllReadingsScreen,
+  "usage-pattern": UsagePatternScreen,
+  "bill-calculation": BillCalculationScreen,
+  activities: Activities,
+  reminders: Reminders,
+  reports: Reports,
+};
 
 
 export default function DashboardLayout({initial="dashboard"}) {

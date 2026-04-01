@@ -8,6 +8,7 @@ import billRouter from "./routes/WaterBillRoute.js";
 import rateRouter from "./routes/WaterRateRoute.js";
 import meterRouter from "./routes/WaterMeterRoute.js";
 import usageRouter from "./routes/UsageLimitRoute.js";
+import userRouter from "./routes/UserRoute.js";
 
 dotenv.config();
 connectDB();
@@ -26,6 +27,7 @@ app.use("/api/bills", billRouter);
 app.use("/api/rates", rateRouter);
 app.use("/api/meters", meterRouter);
 app.use("/api/usage", usageRouter);
+app.use("/api/users", userRouter);
 
 const PORT = process.env.PORT || 8070;
 app.listen(PORT, () => console.log(`Server running on port ${PORT}`));

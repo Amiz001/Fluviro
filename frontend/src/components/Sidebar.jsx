@@ -1,14 +1,28 @@
+import { useState } from 'react'
 import { Ico } from './Icons.jsx'
 
 const NAV = [
   {id:"dashboard", label:"Dashboard", icon:"dashboard"},
-  {id:"usage",     label:"Usage",     icon:"usage"},
+  {
+    id:"usage",
+    label:"Usage",
+    icon:"usage",
+    children:[
+      { id:"all-readings", label:"All Readings" },
+      { id:"usage-pattern", label:"Usage Pattern" },
+      { id:"bill-calculation", label:"Bill Calculation" },
+    ],
+  },
   {id:"activities",label:"Activities",icon:"activities"},
   {id:"reminders", label:"Reminders", icon:"reminders"},
   {id:"reports",   label:"Reports",   icon:"reports"},
 ];
 
 export default function Sidebar({ active, onNav, onLogout, collapsed }) {
+  const [open, setOpen] = useState({ usage: true });
+
+  const isParentActive = (item) => item.children?.some((child) => child.id === active);
+
   return (
     <aside className={`${collapsed?"w-[70px]":"w-[230px]"} bg-white h-screen flex flex-col flex-shrink-0 border-r border-[#E6EAFF] transition-all duration-300`}>
       {/* Logo */}
@@ -24,16 +38,55 @@ export default function Sidebar({ active, onNav, onLogout, collapsed }) {
       <nav className={`flex-1 flex flex-col gap-0.5 ${collapsed?"px-2":"px-3"}`}>
         {NAV.map(item=>{
           const isActive=active===item.id;
+          const parentActive = isParentActive(item);
+          const showExpanded = !collapsed && !!open[item.id];
           return (
-            <button key={item.id} onClick={()=>onNav(item.id)}
-              className={`nav-btn ${isActive?"nav-active":""} flex items-center ${collapsed?"justify-center px-0":"gap-3 px-3"} w-full py-2.5 rounded-xl text-sm font-semibold`}
-              style={{color:isActive?undefined:"#6B7A99"}}>
-              <Ico n={item.icon} size={18}/>
-              {!collapsed&&<>
-                {item.label}
-                {item.id==="reminders"&&<span className="ml-auto text-[10px] font-bold bg-[#2695EB] text-white rounded-full px-1.5 py-0.5">12+</span>}
-              </>}
-            </button>
+            <div key={item.id}>
+              <button
+                onClick={() => {
+                  onNav(item.id);
+                  if (item.children && !collapsed) {
+                    setOpen((prev) => ({ ...prev, [item.id]: !prev[item.id] }));
+                  }
+                }}
+                className={`nav-btn ${(isActive || parentActive)?"nav-active":""} flex items-center ${collapsed?"justify-center px-0":"gap-3 px-3"} w-full py-2.5 rounded-xl text-sm font-semibold`}
+                style={{color:(isActive || parentActive)?undefined:"#6B7A99"}}
+              >
+                <Ico n={item.icon} size={18}/>
+                {!collapsed&&<>
+                  <span className="flex-1 text-left">{item.label}</span>
+                  {item.id==="reminders"&&<span className="ml-auto text-[10px] font-bold bg-[#2695EB] text-white rounded-full px-1.5 py-0.5">12+</span>}
+                  {item.children && (
+                    <svg
+                      width="12"
+                      height="12"
+                      viewBox="0 0 12 12"
+                      fill="none"
+                      style={{ transform: showExpanded ? "rotate(180deg)" : "rotate(0deg)", transition: "transform 0.2s" }}
+                    >
+                      <path d="M2 4l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                    </svg>
+                  )}
+                </>}
+              </button>
+
+              {item.children && showExpanded && (
+                <div className="ml-4 pl-3 border-l border-[#E6EAFF] mt-1 mb-1 flex flex-col gap-0.5">
+                  {item.children.map((child) => {
+                    const childActive = active === child.id;
+                    return (
+                      <button
+                        key={child.id}
+                        onClick={() => onNav(child.id)}
+                        className={`w-full text-left px-3 py-2 rounded-xl text-xs font-semibold transition-colors ${childActive ? "bg-[#E6EAFF] text-[#2695EB]" : "text-[#6B7A99] hover:bg-gray-50 hover:text-[#2695EB]"}`}
+                      >
+                        {child.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           );
         })}
       </nav>

@@ -77,9 +77,10 @@ export default function BillCalculationScreen() {
     setCalculated(false);
 
     try {
-      const date = new Date(new Date().getFullYear(), formData.month - 1, 1)
-        .toISOString()
-        .split("T")[0];
+      const year = new Date().getFullYear();
+      const month = String(formData.month).padStart(2, "0");
+      // Send month explicitly to avoid timezone-based month rollback.
+      const date = `${year}-${month}`;
 
       const response = await userAPI.calculateBill(userId, {
         date,
