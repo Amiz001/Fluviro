@@ -64,11 +64,6 @@ const PAGE_COMPS = {dashboard:Dashboard,usage:Usage,activities:Activities,remind
 export default function DashboardLayout({initial="dashboard"}) {
   const { user } = useAuth();
   const { logout } = useAuth();
-  const safeUser = user || {
-    fname: "Guest",
-    name: "Guest User",
-    email: "guest@example.com",
-  };
   const [active, setActive] = useState(initial);
   const [loading, setLoading] = useState(false);
   const [notifs, setNotifs] = useState(NOTIFS_INIT);
@@ -94,7 +89,7 @@ export default function DashboardLayout({initial="dashboard"}) {
         <Sidebar active={active} onNav={navigate} onLogout={()=>setLogoutModal(true)} collapsed={collapsed}/>
 
         <div className="flex-1 flex flex-col overflow-hidden bg-[#E6EAFF]">
-          <Navbar user={safeUser} notifs={notifs} setNotifs={setNotifs} onToggle={()=>setCollapsed(p=>!p)} onSearch={q=>console.log(q)}/>
+          <Navbar user={user} notifs={notifs} setNotifs={setNotifs} onToggle={()=>setCollapsed(p=>!p)} onSearch={q=>console.log(q)}/>
 
           <main className="flex-1 overflow-y-auto p-7">
             <div className="flex items-start justify-between mb-6">

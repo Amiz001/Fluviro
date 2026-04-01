@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import { DateTime } from "luxon";
 import Reminder from "../models/Reminder.js";
+import WaterMeter from "../models/WaterMeter.js";
 import {
   normalizeTime,
   normalizeDate,

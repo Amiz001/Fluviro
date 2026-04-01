@@ -1,301 +1,305 @@
-import { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import CalendarView from "../../components/reminder/CalendarView";
 import CurrentWeatherCard from "../../components/reminder/CurrentWeatherCard";
 import ExportModal from "../../components/reminder/ExportModal";
-import RainTriggerSteps from "../../components/reminder/RainTrigger";
+import RainTrigger from "../../components/reminder/RainTrigger";
 import ReminderAdd from "../../components/reminder/ReminderAdd";
 import ReminderCard from "../../components/reminder/ReminderCard";
+import ReminderEdit from "../../components/reminder/ReminderEdit";
 import StatCard from "../../components/reminder/StatCard";
+import Toast from "../../components/Toast";
 import { reminderAPI } from "../../services/api";
 import { useAuth } from "../../hooks/useAuth";
+import { jwtDecode } from "jwt-decode";
 
-const LEGEND = [
-  ["#ef4444", "Due now"],
-  ["#2695eb", "Active"],
-  ["#cbd5e1", "Completed"],
-];
-
-const FILTERS = ["All", "Active", "Done"];
-const TEMP_USER_ID = "6992db5cd2d82cc88e1ec0e0";
-
-const INITIAL_REMINDERS = [];
-const INITIAL_NOTIFICATIONS = [];
-
-function filterReminders(reminders, activeFilter) {
-  if (activeFilter === "Active") return reminders.filter((r) => !r.done);
-  if (activeFilter === "Done") return reminders.filter((r) => r.done);
-  return reminders;
-}
-
-function calculateStats(reminders, notifications) {
-  const active = reminders.filter((r) => !r.done).length;
-  const dueNow = reminders.filter((r) => r.due && !r.done).length;
-  const completed = reminders.filter((r) => r.done).length;
-
-  void notifications;
-
-  return { active, dueNow, completed };
-}
-
-function getNextDateFromDay(dayName) {
-  const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-  const target = days.indexOf(dayName);
-  const now = new Date();
-  if (target < 0) return now.toISOString().slice(0, 10);
-
-  const today = now.getDay();
-  const delta = (target - today + 7) % 7;
-  const next = new Date(now);
-  next.setDate(now.getDate() + delta);
-
-  const y = next.getFullYear();
-  const m = `${next.getMonth() + 1}`.padStart(2, "0");
-  const d = `${next.getDate()}`.padStart(2, "0");
-  return `${y}-${m}-${d}`;
-}
-
-function toUiReminder(apiReminder) {
-  const normalizedDate = apiReminder.date || getNextDateFromDay(apiReminder.day);
-  const normalizedTime = apiReminder.time || apiReminder.scheduledTime || "";
-
-  return {
-    id: apiReminder._id,
-    title: apiReminder.title,
-    time: normalizedTime,
-    date: normalizedDate,
-    due: false,
-    done: false,
-    desc: apiReminder.notes || apiReminder.message || "",
-    notifyEmail: !!apiReminder.notifyEmail,
-    notifyNotification: !!apiReminder.notifyNotification,
-    tags: [{ label: "Active", bg: "#f0fdf4", color: "#16a34a" }],
-  };
-}
-
-export default function ReminderDashboard() {
+const Reminders = () => {
   const { user } = useAuth();
-  const activeUserId = user?._id || TEMP_USER_ID;
-
-  const [reminders, setReminders] = useState(INITIAL_REMINDERS);
-  const [activeFilter, setActiveFilter] = useState("All");
-  const [showExport, setShowExport] = useState(false);
-  const [showReminderAdd, setShowReminderAdd] = useState(false);
+  const [activeFilter, setActiveFilter] = useState("all");
+  const [reminders, setReminders] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
+  const [toast, setToast] = useState("");
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [showExportModal, setShowExportModal] = useState(false);
   const [editingReminder, setEditingReminder] = useState(null);
-  const [notifications] = useState(INITIAL_NOTIFICATIONS);
 
-  useEffect(() => {
-    const loadReminders = async () => {
-      if (!activeUserId) {
-        setReminders([]);
-        return;
-      }
+  const getUserId = useCallback(() => {
+    if (user?._id) return user._id;
+    if (user?.id) return user.id;
 
-      try {
-        const response = await reminderAPI.getReminders(activeUserId);
-        setReminders((response.data || []).map(toUiReminder));
-      } catch (error) {
-        console.error("Failed to fetch reminders", error);
-      }
-    };
-
-    loadReminders();
-  }, [activeUserId]);
-
-  const filteredReminders = useMemo(
-    () => filterReminders(reminders, activeFilter),
-    [activeFilter, reminders]
-  );
-
-  const stats = useMemo(
-    () => calculateStats(reminders, notifications),
-    [reminders, notifications]
-  );
-
-  const totalReminders = reminders.length || 1;
-
-  const handleDeleteReminder = async (id) => {
-    if (!window.confirm("Are you sure you want to delete this reminder?")) return;
+    const token = localStorage.getItem("accessToken");
+    if (!token) return null;
 
     try {
-      await reminderAPI.deleteReminder(id);
-      setReminders((prev) => prev.filter((r) => r.id !== id));
-    } catch (error) {
-      console.error("Failed to delete reminder", error);
-      window.alert("Failed to delete reminder.");
+      const decoded = jwtDecode(token);
+      return decoded?.id || null;
+    } catch {
+      return null;
     }
-  };
+  }, [user]);
 
-  const handleEditReminder = (reminder) => {
-    setEditingReminder(reminder);
-    setShowReminderAdd(true);
-  };
+  const formatTime = useCallback((time24) => {
+    const [h = "00", m = "00"] = String(time24 || "00:00").split(":");
+    const hh = Number(h);
+    if (Number.isNaN(hh)) return String(time24 || "");
+    const period = hh >= 12 ? "PM" : "AM";
+    const twelve = hh % 12 || 12;
+    return `${twelve}:${m} ${period}`;
+  }, []);
 
-  const handleSaveReminder = async (form) => {
-    if (!form?.title || !form?.date || !form?.time) return false;
+  const formatDateLabel = useCallback((dateStr) => {
+    if (!dateStr) return "";
+    const parsed = new Date(`${dateStr}T00:00:00`);
+    if (Number.isNaN(parsed.getTime())) return dateStr;
 
-    const payload = {
-      userId: activeUserId,
-      title: form.title,
-      notes: form.notes?.trim() || "",
-      time: form.time,
-      date: form.date,
-      notifyEmail: !!form.notifyEmail,
-      notifyNotification: !!form.notifyNotification,
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const tomorrow = new Date(today);
+    tomorrow.setDate(today.getDate() + 1);
+
+    const stamp = parsed.getTime();
+    if (stamp === today.getTime()) return "Today";
+    if (stamp === tomorrow.getTime()) return "Tomorrow";
+    return parsed.toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    });
+  }, []);
+
+  const mapReminderForUI = useCallback((item) => {
+    const dateTime = new Date(`${item.date}T${item.time || "00:00"}:00`);
+    const isDue = !Number.isNaN(dateTime.getTime()) && dateTime.getTime() <= Date.now();
+
+    return {
+      ...item,
+      id: item._id,
+      desc: item.notes || "",
+      done: false,
+      due: isDue,
+      time: `${formatDateLabel(item.date)}, ${formatTime(item.time)}`,
+      tags: [
+        {
+          label: isDue ? "Due now" : "Active",
+          bg: isDue ? "#fee2e2" : "#dcfce7",
+          color: isDue ? "#dc2626" : "#15803d",
+        },
+        {
+          label: item.notifyEmail ? "Email" : "In-app",
+          bg: "#e6faff",
+          color: "#00377f",
+        },
+      ],
     };
+  }, [formatDateLabel, formatTime]);
 
-    if (editingReminder) {
-      try {
-        const response = await reminderAPI.updateReminder(editingReminder.id, payload);
-        const updated = toUiReminder(
-          response.data?.reminder || {
-            ...payload,
-            _id: editingReminder.id,
-            time: form.time,
-            date: form.date,
-          }
-        );
-
-        setReminders((prev) =>
-          prev.map((r) => (r.id === editingReminder.id ? { ...r, ...updated } : r))
-        );
-      } catch (error) {
-        console.error("Failed to update reminder", error);
-        window.alert(error?.response?.data?.message || "Failed to update reminder.");
-        return false;
-      } finally {
-        setEditingReminder(null);
-      }
-    } else {
-      try {
-        const response = await reminderAPI.createReminder(payload);
-        const created = toUiReminder(
-          response.data?.reminder || {
-            ...payload,
-            _id: `${Date.now()}`,
-            time: form.time,
-            date: form.date,
-          }
-        );
-
-        setReminders((prev) => [created, ...prev]);
-      } catch (error) {
-        console.error("Failed to create reminder", error);
-        window.alert(error?.response?.data?.message || "Failed to create reminder.");
-        return false;
-      }
+  const loadReminders = useCallback(async () => {
+    const userId = getUserId();
+    if (!userId) {
+      setErrorMsg("Please login again to load reminders.");
+      setIsLoading(false);
+      return;
     }
 
-    return true;
+    try {
+      setIsLoading(true);
+      setErrorMsg("");
+      const res = await reminderAPI.getReminders(userId);
+      const list = Array.isArray(res.data) ? res.data.map(mapReminderForUI) : [];
+      setReminders(list);
+    } catch (err) {
+      setErrorMsg(err.response?.data?.message || "Failed to fetch reminders.");
+    } finally {
+      setIsLoading(false);
+    }
+  }, [getUserId, mapReminderForUI]);
+
+  useEffect(() => {
+    loadReminders();
+  }, [loadReminders]);
+
+  const handleCreateReminder = async (payload) => {
+    const userId = getUserId();
+    if (!userId) {
+      setToast("Please login again");
+      return false;
+    }
+
+    try {
+      setIsSaving(true);
+      await reminderAPI.createReminder({ ...payload, userId });
+      setToast("Reminder created");
+      await loadReminders();
+      return true;
+    } catch (err) {
+      setToast(err.response?.data?.message || "Create failed");
+      return false;
+    } finally {
+      setIsSaving(false);
+    }
   };
+
+  const handleEditOpen = (reminder) => {
+    setEditingReminder(reminder);
+    setShowEditModal(true);
+  };
+
+  const handleUpdateReminder = async (id, payload) => {
+    try {
+      setIsSaving(true);
+      await reminderAPI.updateReminder(id, payload);
+      setToast("Reminder updated");
+      await loadReminders();
+      return true;
+    } catch (err) {
+      setToast(err.response?.data?.message || "Update failed");
+      return false;
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleDeleteReminder = async (id) => {
+    try {
+      await reminderAPI.deleteReminder(id);
+      setToast("Reminder deleted");
+      await loadReminders();
+    } catch (err) {
+      setToast(err.response?.data?.message || "Delete failed");
+    }
+  };
+
+  const filteredReminders = useMemo(() => {
+    if (activeFilter === "active") return reminders.filter((item) => !item.done);
+    if (activeFilter === "done") return reminders.filter((item) => item.done);
+    return reminders;
+  }, [activeFilter, reminders]);
+
+  const activeCount = reminders.filter((item) => !item.done).length;
+  const dueCount = reminders.filter((item) => item.due && !item.done).length;
+  const doneCount = reminders.filter((item) => item.done).length;
+  const channelsCount = 3;
 
   return (
-    <div>
-      <div className="min-h-[700px] max-w-[1400px] mx-auto rounded-2xl border border-slate-200 overflow-hidden">
-        <div className="flex flex-col overflow-hidden" style={{ background: "#f1f2fc" }}>
-
-          {/* Stat Cards */}
-          <div className="grid gap-3.5 px-7 pt-5 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
-            <StatCard value={stats.active} label="Active reminders" fillPct={`${(stats.active / totalReminders) * 100}%`} color="#2695eb" />
-            <StatCard value={stats.dueNow} label="Due now" fillPct={`${(stats.dueNow / totalReminders) * 100}%`} color="#ef4444" />
-            <StatCard value={stats.completed} label="Completed" fillPct={`${(stats.completed / totalReminders) * 100}%`} color="#16a34a" />
-          </div>
-
-          <div className="grid gap-4 px-7 pt-4 pb-6 flex-1 grid-cols-1 lg:grid-cols-[1fr_350px]">
-
-            {/* Left */}
-            <div>
-              <div className="flex gap-2 mb-3.5 flex-col sm:flex-row">
-                <button
-                  onClick={() => setShowReminderAdd(true)}
-                  className="flex-1 py-3.5 rounded-xl text-white text-[13px] font-semibold hover:opacity-90"
-                  style={{ background: "linear-gradient(135deg, #2695eb, #1560bd)" }}
-                >
-                  + Add New Reminder
-                </button>
-
-                <button
-                  onClick={() => setShowExport(true)}
-                  className="px-4 py-3.5 rounded-xl text-[13px] font-semibold border border-slate-200 bg-white text-gray-700 hover:bg-gray-50"
-                >
-                  Export Data
-                </button>
-              </div>
-
-              <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
-                <span className="text-[10.5px] font-bold text-gray-500 uppercase tracking-[0.1em]">
-                  All Reminders
-                </span>
-
-                <div className="flex bg-white rounded-[9px] p-[3px] border border-slate-200 gap-0.5">
-                  {FILTERS.map((filter) => (
-                    <button
-                      key={filter}
-                      onClick={() => setActiveFilter(filter)}
-                      className="px-3.5 py-[5px] rounded-[7px] text-[11.5px] font-semibold"
-                      style={
-                        activeFilter === filter
-                          ? { background: "#00377f", color: "#fff" }
-                          : { background: "transparent", color: "#6b7280" }
-                      }
-                    >
-                      {filter}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="flex flex-col gap-2.5 max-h-[600px] overflow-y-auto pr-2">
-                {filteredReminders.length > 0 ? (
-                  filteredReminders.map((reminder) => (
-                    <ReminderCard
-                      key={reminder.id}
-                      reminder={reminder}
-                      onEdit={handleEditReminder}
-                      onDelete={handleDeleteReminder}
-                    />
-                  ))
-                ) : (
-                  <div className="text-center py-12">
-                    <p className="text-gray-500">No reminders found</p>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Right */}
-            <div className="flex flex-col gap-3.5">
-              <CurrentWeatherCard />
-              <RainTriggerSteps />
-              <CalendarView reminders={reminders} />
-            </div>
-          </div>
-        </div>
+    <div className="space-y-5 p-2 md:p-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 md:gap-4">
+        <StatCard value={String(activeCount)} label="Active reminders" fillPct="80%" color="#2695eb" />
+        <StatCard value={String(dueCount)} label="Due now" fillPct="22%" color="#ef4444" />
+        <StatCard value={String(doneCount)} label="Completed" fillPct="63%" color="#16a34a" />
+        <StatCard value={String(channelsCount)} label="Channels active" fillPct="78%" color="#64748b" />
       </div>
 
-      {/* Legend */}
-      <div className="mt-3 flex items-center gap-4 flex-wrap text-[10.5px] text-gray-500">
-        {LEGEND.map(([color, label]) => (
-          <div key={label} className="flex items-center gap-1.5">
-            <span className="inline-block w-2.5" style={{ height: 3, background: color }} />
-            <span>{label}</span>
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_360px] gap-4 md:gap-5 items-start">
+        <section className="space-y-4">
+          <button
+            onClick={() => setShowAddModal(true)}
+            className="w-full rounded-2xl bg-[#2695eb] hover:bg-[#1f87d7] text-white py-3.5 px-5 text-[18px] md:text-[20px] font-medium transition-colors"
+          >
+            + Add new reminder
+          </button>
+
+          <div className="flex items-center justify-between gap-3">
+            <h3 className="text-[16px] tracking-[0.18em] text-[#64748b] uppercase font-semibold">All reminders</h3>
+            <div className="bg-[#f1f5f9] border border-slate-200 rounded-xl p-1 flex items-center gap-1">
+              <button
+                onClick={() => setActiveFilter("all")}
+                className={`px-4 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+                  activeFilter === "all" ? "bg-[#00377f] text-white" : "text-slate-600 hover:bg-white"
+                }`}
+              >
+                All
+              </button>
+              <button
+                onClick={() => setActiveFilter("active")}
+                className={`px-4 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+                  activeFilter === "active" ? "bg-[#00377f] text-white" : "text-slate-600 hover:bg-white"
+                }`}
+              >
+                Active
+              </button>
+              <button
+                onClick={() => setActiveFilter("done")}
+                className={`px-4 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+                  activeFilter === "done" ? "bg-[#00377f] text-white" : "text-slate-600 hover:bg-white"
+                }`}
+              >
+                Done
+              </button>
+            </div>
           </div>
-        ))}
-        <span className="ml-auto text-gray-400">
-          Features: Weather, Rain Trigger, Calendar, Export
-        </span>
+
+          {isLoading && <div className="text-sm text-slate-500">Loading reminders...</div>}
+          {!isLoading && errorMsg && <div className="text-sm text-red-600">{errorMsg}</div>}
+          {!isLoading && !errorMsg && filteredReminders.length === 0 && (
+            <div className="text-sm text-slate-500 bg-white border border-slate-200 rounded-xl p-4">No reminders found.</div>
+          )}
+
+          {!isLoading && !errorMsg && filteredReminders.length > 0 && (
+            <div className="space-y-3">
+              {filteredReminders.map((item) => (
+                <ReminderCard
+                  key={item.id}
+                  reminder={item}
+                  onEdit={handleEditOpen}
+                  onDelete={handleDeleteReminder}
+                />
+              ))}
+            </div>
+          )}
+        </section>
+
+        <aside className="space-y-4 xl:sticky xl:top-4">
+          <CurrentWeatherCard city="Colombo" country="LK" tempC={30} condition="Partly cloudy" feelsLike={34} isLive />
+          <RainTrigger
+            steps={[
+              { id: 1, name: "Rain forecast checked", desc: "No heavy rain expected in next 12h.", time: "2 min ago", status: "done" },
+              { id: 2, name: "Overflow protection", desc: "Keep overflow alerts active until midnight.", time: "Now", status: "active" },
+            ]}
+          />
+          <CalendarView reminders={reminders} onDateSelect={() => {}} />
+          <button
+            onClick={() => setShowExportModal(true)}
+            className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-colors"
+          >
+            Export reminders
+          </button>
+        </aside>
       </div>
 
-      {showExport && <ExportModal reminders={filteredReminders} onClose={() => setShowExport(false)} />}
-      {showReminderAdd && (
-        <ReminderAdd
+      {showAddModal && (
+        <>
+          <ReminderAdd
+            onClose={() => setShowAddModal(false)}
+            onSave={handleCreateReminder}
+          />
+        </>
+      )}
+
+      {showEditModal && editingReminder && (
+        <ReminderEdit
           reminder={editingReminder}
           onClose={() => {
-            setShowReminderAdd(false);
+            setShowEditModal(false);
             setEditingReminder(null);
           }}
-          onSave={handleSaveReminder}
+          onSave={handleUpdateReminder}
         />
       )}
+
+      {showExportModal && (
+        <ExportModal
+          reminders={reminders}
+          onClose={() => setShowExportModal(false)}
+          onExport={() => setToast("Export completed")}
+        />
+      )}
+
+      {isSaving && <div className="text-sm text-slate-500">Saving changes...</div>}
+      {toast && <Toast msg={toast} onDone={() => setToast("")} />}
     </div>
   );
-}
+};
+
+export default Reminders;
