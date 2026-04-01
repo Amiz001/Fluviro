@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import { authAPI, userAPI } from "../services/api";
 import { useNavigate } from 'react-router-dom'
 import { AuthContext } from "./AuthContext";
+import { jwtDecode } from "jwt-decode";
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
@@ -18,10 +19,10 @@ export const AuthProvider = ({ children }) => {
         return;
       }
 
-      try {
-        const res = await userAPI.getProfile(user? user._id : "");
-
-        setUser(res.data.user);
+      try {  
+        const decoded = jwtDecode(token);
+        const res = await userAPI.getProfile(decoded.id);
+        setUser(res.data);
         setIsAuthenticated(true);
       } catch {
         localStorage.clear();

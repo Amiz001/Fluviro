@@ -1,16 +1,15 @@
-import { Navigate, Outlet } from 'react-router-dom';
-import { useAuth } from '../hooks/useAuth';
+import { Navigate, Outlet } from "react-router-dom";
+import { useAuth } from "../hooks/useAuth";
+import LoadingScreen from "../components/LoadingScreen";
 
 const ProtectedRoute = ({ allowedRoles = [] }) => {
-  const { user, isInitializing } = useAuth();
+  const { user, isAuthenticated, isInitializing } = useAuth();
 
-if (isInitializing) {
-  return <div>Loading...</div>;
-}
+  if (isInitializing) {
+    return <LoadingScreen />;
+  }
 
-  console.log("Protected route user: " + user)
-
-  if (!user) {
+  if (!isAuthenticated) {
     return <Navigate to="/" replace />;
   }
 
