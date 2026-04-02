@@ -10,6 +10,16 @@ import {
 import { formatReminder } from "../utils/reminderFormatter.js";
 import { ALLOWED_DAYS } from "../constants/days.js";
 
+const parseBooleanFlag = (value) => {
+  if (typeof value === "boolean") return value;
+  if (typeof value === "number") return value === 1;
+  if (typeof value === "string") {
+    const normalized = value.trim().toLowerCase();
+    return ["true", "1", "yes", "on"].includes(normalized);
+  }
+  return false;
+};
+
 export const createReminder = async (req, res) => {
   try {
     const {
@@ -85,8 +95,8 @@ export const createReminder = async (req, res) => {
       date: normalizedDate,
       time: normalizedTime,
       notes: notes ?? message ?? null,
-      notifyEmail: !!notifyEmail,
-      notifyNotification: !!notifyNotification,
+      notifyEmail: parseBooleanFlag(notifyEmail),
+      notifyNotification: parseBooleanFlag(notifyNotification),
       meterName: meter.meterName,
       meterId: meter._id,
       location: {
@@ -155,7 +165,16 @@ export const updateReminder = async (req, res) => {
       return res.status(400).json({ message: "Invalid reminder ID" });
     }
 
-    const { time, scheduledTime, date, day, notes, message } = req.body;
+    const {
+      time,
+      scheduledTime,
+      date,
+      day,
+      notes,
+      message,
+      notifyEmail,
+      notifyNotification,
+    } = req.body;
     const updateData = { ...req.body };
 
     if (message !== undefined && notes === undefined) {
@@ -186,6 +205,14 @@ export const updateReminder = async (req, res) => {
     delete updateData.day;
     delete updateData.message;
     delete updateData.scheduledTime;
+
+    if (notifyEmail !== undefined) {
+      updateData.notifyEmail = parseBooleanFlag(notifyEmail);
+    }
+
+    if (notifyNotification !== undefined) {
+      updateData.notifyNotification = parseBooleanFlag(notifyNotification);
+    }
 
     const updatedReminder = await Reminder.findByIdAndUpdate(id, updateData, {
       new: true,

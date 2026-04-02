@@ -2,8 +2,22 @@ import axios from "axios";
 import { DateTime } from "luxon";
 import Reminder from "../models/Reminder.js";
 import Notification from "../models/Notification.js";
+import WaterMeter from "../models/WaterMeter.js";
+import User from "../models/User.js";
+import { sendMail } from "./Email.js";
 
 const TIMEZONE = "Asia/Colombo";
+
+const isEnabledFlag = (value) => {
+  if (typeof value === "boolean") return value;
+  if (typeof value === "number") return value === 1;
+  if (typeof value === "string") {
+    const normalized = value.trim().toLowerCase();
+    return ["true", "1", "yes", "on"].includes(normalized);
+  }
+  return false;
+};
+
 const fetchForecast = async (location) => {
   const API_KEY = process.env.OPENWEATHER_API_KEY;
   const BASE_URL = process.env.WEATHER_API_BASE_URL;
@@ -58,14 +72,22 @@ const getTodayName = () => DateTime.now().setZone(TIMEZONE).toFormat("EEEE");
 const getTodayDate = () =>
   DateTime.now().setZone(TIMEZONE).toFormat("yyyy-MM-dd");
 
-const getTodayDateTime = (time) => {
+const getScheduledDateTime = (time, dateText = null) => {
   if (!time || typeof time !== "string") return null;
 
-  const parsed = DateTime.fromFormat(time, "HH:mm", { zone: TIMEZONE });
+  let parsed = DateTime.fromFormat(time, "HH:mm", { zone: TIMEZONE });
+  if (!parsed.isValid) {
+    parsed = DateTime.fromFormat(time.trim(), "h:mm a", { zone: TIMEZONE });
+  }
   if (!parsed.isValid) return null;
 
-  const now = DateTime.now().setZone(TIMEZONE);
-  return now
+  const base = dateText
+    ? DateTime.fromFormat(dateText, "yyyy-MM-dd", { zone: TIMEZONE })
+    : DateTime.now().setZone(TIMEZONE);
+
+  if (!base.isValid) return null;
+
+  return base
     .set({
       hour: parsed.hour,
       minute: parsed.minute,
@@ -75,13 +97,17 @@ const getTodayDateTime = (time) => {
     .toJSDate();
 };
 
-const isTimeToNotify = (scheduledTime, currentTime, toleranceMinutes = 1) => {
+const isTimeToNotify = (reminder, scheduledTime, currentTime, toleranceMinutes = 1) => {
   const scheduled = DateTime.fromJSDate(scheduledTime).setZone(TIMEZONE);
   const current = DateTime.fromJSDate(currentTime).setZone(TIMEZONE);
 
+  // For date-based reminders, send once as soon as schedule time has passed.
+  if (reminder?.date) {
+    return current >= scheduled;
+  }
+
   const scheduledTimeOnly = scheduled.hour * 60 + scheduled.minute;
   const currentTimeOnly = current.hour * 60 + current.minute;
-
   const diffMinutes = Math.abs(scheduledTimeOnly - currentTimeOnly);
   return diffMinutes <= toleranceMinutes;
 };
@@ -102,10 +128,10 @@ export const startReminderScheduler = () => {
       for (const reminder of reminders) {
         const reminderTime = reminder.time || reminder.scheduledTime;
         const reminderMessage = reminder.notes || reminder.message || reminder.title;
-        const scheduledDateTime = getTodayDateTime(reminderTime);
+        const scheduledDateTime = getScheduledDateTime(reminderTime, reminder.date || null);
 
         if (!scheduledDateTime) continue;
-        if (!isTimeToNotify(scheduledDateTime, now, 1)) continue;
+        if (!isTimeToNotify(reminder, scheduledDateTime, now, 1)) continue;
 
         const startToday = DateTime.now().setZone(TIMEZONE).startOf("day").toJSDate();
 
@@ -117,7 +143,18 @@ export const startReminderScheduler = () => {
         if (exists) continue;
 
 
-        const { lat, lon, locationName } = reminder.location || {};
+        let { lat, lon, locationName } = reminder.location || {};
+        let meterName = reminder.meterName || null;
+
+        if (lat == null || lon == null) {
+          const meter = await WaterMeter.findOne({ userId: reminder.userId }).sort({ _id: -1 });
+          if (meter?.location?.lat != null && meter?.location?.lon != null) {
+            lat = meter.location.lat;
+            lon = meter.location.lon;
+            locationName = meter.location.locationName || null;
+            meterName = meter.meterName || meterName;
+          }
+        }
 
         if (lat == null || lon == null) {
           console.warn(
@@ -129,8 +166,8 @@ export const startReminderScheduler = () => {
         const weather = await checkRain({ lat, lon }, scheduledDateTime);
 
         const locationLabel = locationName || `${lat}, ${lon}`;
-        const prefix = reminder.meterName
-          ? `[${reminder.meterName} — ${locationLabel}]`
+        const prefix = meterName
+          ? `[${meterName} - ${locationLabel}]`
           : `[${locationLabel}]`;
 
         await Notification.create({
@@ -145,6 +182,41 @@ export const startReminderScheduler = () => {
           day: todayName,
           createdAt: now,
         });
+
+        if (isEnabledFlag(reminder.notifyEmail)) {
+          try {
+            const user = await User.findById(reminder.userId)
+              .select("email fname")
+              .lean();
+
+            if (user?.email) {
+              const userName = user.fname || "User";
+              const emailSubject = `Water Reminder: ${reminder.title}`;
+              const emailBody = `
+                <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #111827;">
+                  <h2 style="margin: 0 0 12px; color: #0f172a;">Reminder Alert</h2>
+                  <p>Hello ${userName},</p>
+                  <p>Your scheduled reminder is due now.</p>
+                  <p><strong>Title:</strong> ${reminder.title}</p>
+                  <p><strong>Time:</strong> ${reminderTime}</p>
+                  <p><strong>Message:</strong> ${weather.rain ? `Rain expected within 12 hours (${weather.probability}%).` : reminderMessage}</p>
+                  <p><strong>Location:</strong> ${locationLabel}</p>
+                </div>
+              `;
+
+              await sendMail(user.email, emailSubject, emailBody);
+            } else {
+              console.warn(
+                `Email notification skipped: no email found for user ${reminder.userId}`,
+              );
+            }
+          } catch (mailError) {
+            console.error(
+              `Email send failed for reminder ${reminder._id}:`,
+              mailError.message,
+            );
+          }
+        }
       }
     } catch (error) {
       if (error?.code === 11000) {

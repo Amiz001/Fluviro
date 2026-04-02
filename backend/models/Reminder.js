@@ -34,6 +34,21 @@ const reminderSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    meterName: {
+      type: String,
+      trim: true,
+      default: null,
+    },
+    meterId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "WaterMeter",
+      default: null,
+    },
+    location: {
+      lat: { type: Number, default: null },
+      lon: { type: Number, default: null },
+      locationName: { type: String, default: null },
+    },
   },
   { timestamps: true },
 );

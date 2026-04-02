@@ -1,5 +1,7 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { useAuth } from '../../hooks/useAuth.js'
+import { jwtDecode } from 'jwt-decode'
+import { notificationAPI } from '../../services/api.js'
 
 import Usage from './Usage.jsx'
 import Activities from './Activities.jsx'
@@ -43,12 +45,27 @@ const PAGE_META = {
   reports:    {title:"Reports",         sub:"Download and review historical data."},
 };
 
-const NOTIFS_INIT = [
-  { id:1, title:"High Usage Alert",  msg:"Zone 3 exceeded daily limit by 23%",    time:"2 min ago",  read:false, type:"alert"   },
-  { id:2, title:"Maintenance Due",   msg:"Filter replacement needed in Sector B",  time:"1 hr ago",   read:false, type:"info"    },
-  { id:3, title:"Report Ready",      msg:"Weekly conservation report generated",   time:"3 hrs ago",  read:true,  type:"success" },
-  { id:4, title:"Leak Detected",     msg:"Pressure anomaly in District 7 line",    time:"5 hrs ago",  read:false, type:"alert"   },
-];
+const typeMap = {
+  reminder: 'info',
+  rain: 'alert',
+  system: 'info',
+  achievement: 'success',
+  warning: 'alert',
+  info: 'info',
+};
+
+const toRelativeTime = (value) => {
+  const time = new Date(value).getTime();
+  if (Number.isNaN(time)) return 'just now';
+  const diffMs = Date.now() - time;
+  const diffMin = Math.max(0, Math.floor(diffMs / 60000));
+  if (diffMin < 1) return 'just now';
+  if (diffMin < 60) return `${diffMin} min ago`;
+  const diffHour = Math.floor(diffMin / 60);
+  if (diffHour < 24) return `${diffHour} hr ago`;
+  const diffDay = Math.floor(diffHour / 24);
+  return `${diffDay} day ago`;
+};
 
 const Skel = () => (
   <div className="rounded-2xl bg-white p-6 space-y-3">
@@ -66,7 +83,7 @@ export default function DashboardLayout({initial="dashboard"}) {
   const { logout } = useAuth();
   const [active, setActive] = useState(initial);
   const [loading, setLoading] = useState(false);
-  const [notifs, setNotifs] = useState(NOTIFS_INIT);
+  const [notifs, setNotifs] = useState([]);
   const [collapsed, setCollapsed] = useState(false);
   const [logoutModal, setLogoutModal] = useState(false);
   const [toast, setToast] = useState(null);
@@ -78,6 +95,44 @@ export default function DashboardLayout({initial="dashboard"}) {
   },[active]);
 
   const doLogout = ()=>{ setLogoutModal(false); logout(); setToast("Logged out successfully"); };
+
+  useEffect(() => {
+    const token = localStorage.getItem('accessToken');
+    const tokenUserId = (() => {
+      if (!token) return null;
+      try {
+        return jwtDecode(token)?.id || null;
+      } catch {
+        return null;
+      }
+    })();
+
+    const userId = user?._id || user?.id || tokenUserId;
+    if (!userId) return;
+
+    const loadNotifications = async () => {
+      try {
+        const res = await notificationAPI.getUserNotifications(userId);
+        const list = Array.isArray(res.data?.data) ? res.data.data : [];
+        setNotifs(
+          list.map((item) => ({
+            id: item._id,
+            title: item.title,
+            msg: item.message,
+            time: toRelativeTime(item.createdAt),
+            read: !!item.isRead,
+            type: typeMap[item.type] || 'info',
+          }))
+        );
+      } catch {
+        setNotifs([]);
+      }
+    };
+
+    loadNotifications();
+    const intervalId = setInterval(loadNotifications, 30000);
+    return () => clearInterval(intervalId);
+  }, [user]);
 
   const Comp = PAGE_COMPS[active];
   const {title,sub} = PAGE_META[active];

@@ -43,3 +43,12 @@ export const reminderAPI = {
   updateReminder: (id, data) => axiosInstance.put(`/reminders/${id}`, data),
   deleteReminder: (id) => axiosInstance.delete(`/reminders/${id}`),
 };
+
+// Notification endpoints
+export const notificationAPI = {
+  getUserNotifications: (userId) => axiosInstance.get(`/notifications/user/${userId}`),
+  markAsRead: (id, userId) => axiosInstance.patch(`/notifications/read/${id}/${userId}`),
+  markAllAsRead: (userId) => axiosInstance.patch(`/notifications/read-all/${userId}`),
+  deleteNotification: (id, userId) => axiosInstance.delete(`/notifications/${id}/${userId}`),
+  deleteAllNotifications: (userId) => axiosInstance.delete(`/notifications/${userId}`),
+};

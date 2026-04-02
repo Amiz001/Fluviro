@@ -4,7 +4,10 @@ import moment from "moment";
 import "react-big-calendar/lib/css/react-big-calendar.css";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
+
 const localizer = momentLocalizer(moment);
+
+//calander header component
 const CustomToolbar = ({ date, onNavigate }) => (
   <div className="flex items-center justify-between px-4 py-3 bg-[#00377f] rounded-t-xl">
     <span className="text-[11px] font-semibold tracking-widest uppercase text-sky-300 select-none">
@@ -27,6 +30,7 @@ const CustomToolbar = ({ date, onNavigate }) => (
   </div>
 );
 
+//show red dot
 const CustomEvent = ({ event }) => {
   return (
     <div className={`flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-medium truncate `}>
@@ -36,6 +40,7 @@ const CustomEvent = ({ event }) => {
   );
 };
 
+// Custom styles for the calendar to match the app's design
 const calendarStyles = `
   .rbc-tailwind .rbc-calendar { font-family: inherit; border: none; }
   .rbc-tailwind .rbc-month-view { border: none; }
@@ -56,6 +61,7 @@ const calendarStyles = `
   .rbc-tailwind .rbc-show-more { font-size: 10px; color: #2695eb; font-weight: 600; padding: 0 6px; background: transparent; }
 `;
 
+// Main calendar view component
 export default function CalendarView({ reminders = [], onDateSelect }) {
   const [current, setCurrent] = useState(new Date());
 

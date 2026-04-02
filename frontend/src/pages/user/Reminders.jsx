@@ -177,18 +177,18 @@ const Reminders = () => {
     return reminders;
   }, [activeFilter, reminders]);
 
-  const activeCount = reminders.filter((item) => !item.done).length;
-  const dueCount = reminders.filter((item) => item.due && !item.done).length;
-  const doneCount = reminders.filter((item) => item.done).length;
-  const channelsCount = 3;
+  const Active = reminders.filter((item) => !item.done).length;
+  const NotComplete = reminders.filter((item) => item.due && !item.done).length;
+  const Completed = reminders.filter((item) => item.done).length;
+  const Notification = reminders.filter((item) => item.notifyEmail).length;
 
   return (
     <div className="space-y-5 p-2 md:p-3">
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 md:gap-4">
-        <StatCard value={String(activeCount)} label="Active reminders" fillPct="80%" color="#2695eb" />
-        <StatCard value={String(dueCount)} label="Due now" fillPct="22%" color="#ef4444" />
-        <StatCard value={String(doneCount)} label="Completed" fillPct="63%" color="#16a34a" />
-        <StatCard value={String(channelsCount)} label="Channels active" fillPct="78%" color="#64748b" />
+        <StatCard value={String(Active)} label="Active reminders" fillPct="80%" color="#2695eb" />
+        <StatCard value={String(NotComplete)} label="Not complete" fillPct="22%" color="#ef4444" />
+        <StatCard value={String(Completed)} label="Completed" fillPct="63%" color="#16a34a" />
+        <StatCard value={String(Notification)} label="Notifications" fillPct="78%" color="#64748b" />
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_360px] gap-4 md:gap-5 items-start">
