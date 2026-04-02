@@ -75,8 +75,8 @@ export const addReading = async (req, res) => {
 export const loadReadings = async (req, res) => {
   console.log("Loading all meter readings\n");
   try {
-    const readings = await MeterReading.find({});
     console.log("All meter readings retreived");
+    const readings = await MeterReading.find({});
     return res.status(200).json(readings);
   } catch (error) {
     return res.status(404).json({ message: error.message });
@@ -253,7 +253,7 @@ export const getSummary = async (req, res) => {
           },
         });
 
-        console.log("\nMonthly data received");
+        console.log("\nMonthly data received : " + monthReadings.length);
         const monthlyUsage =
           monthReadings.length > 1
             ? monthReadings[monthReadings.length - 1].reading -

@@ -13,7 +13,25 @@ import WaterUsageHeatmap from "../../../components/HeatMap.jsx";
 import { userAPI } from "../../../services/api";
 import { useAuth } from "../../../hooks/useAuth";
 
-const FALLBACK_USER_ID = "69bfa36dd57a736f233c0518"; //For now (Remove later)
+const resolveUserId = (candidate) => {
+  if (!candidate) return "";
+  if (typeof candidate === "string") return candidate;
+  if (typeof candidate === "object") {
+    return (
+      candidate._id || candidate.id || candidate.userId || candidate.value || ""
+    );
+  }
+  return String(candidate);
+};
+
+const resolveIdentityId = (candidate) => {
+  if (!candidate) return "";
+  if (typeof candidate === "string") return candidate;
+  if (typeof candidate === "object") {
+    return candidate._id || candidate.id || "";
+  }
+  return String(candidate);
+};
 
 const buildEmptyHourlyUsageData = () =>
   Array.from({ length: 24 }, (_, hour) => ({
@@ -248,7 +266,7 @@ export default function UsagePatternScreen() {
   const [isSavingLimit, setIsSavingLimit] = useState(false);
   const [limitActionMessage, setLimitActionMessage] = useState("");
 
-  const userId = user?._id || FALLBACK_USER_ID;
+  const userId = resolveUserId(user);
 
   const getPreviousMonthAndYear = (month, year) => {
     if (month === 1) {
@@ -439,42 +457,41 @@ export default function UsagePatternScreen() {
         const allReadings = readingsResponse?.data || [];
         const waterMeters = metersResponse?.data?.waterMeters || [];
 
-        const meterLocationByIdentity = waterMeters.reduce((acc, meter) => {
-          const key = `${String(meter?.userId)}::${meter?.meterName}`;
-          if (!key) {
+        const latestReadingByMeter = allReadings.reduce((acc, reading) => {
+          const key = `${resolveIdentityId(reading?.userId)}::${String(reading?.meterName || "").trim()}`;
+          if (!key || key.endsWith("::")) {
             return acc;
           }
 
-          const lat = Number(meter?.location?.lat);
-          const lng = Number(meter?.location?.lon);
+          const currentTs = new Date(reading?.timeStamp).getTime();
+          const existingTs = new Date(acc[key]?.timeStamp).getTime();
 
-          if (Number.isFinite(lat) && Number.isFinite(lng)) {
-            acc[key] = { lat, lng };
+          if (!acc[key] || currentTs > existingTs) {
+            acc[key] = reading;
           }
 
           return acc;
         }, {});
 
-        const points = allReadings
-          .map((reading) => {
-            const readingLat = Number(reading?.location?.lat);
-            const readingLng = Number(
-              reading?.location?.lng ?? reading?.location?.lon,
-            );
+        const points = waterMeters
+          .map((meter) => {
+            const userIdForMeter = resolveIdentityId(meter?.userId);
+            const meterName = String(
+              meter?.meterName || meter?.name || "",
+            ).trim();
+            const lat = Number(meter?.location?.lat);
+            const lng = Number(meter?.location?.lon ?? meter?.location?.lng);
 
-            const meterLocation =
-              meterLocationByIdentity[
-                `${String(reading?.userId)}::${reading?.meterName}`
-              ] || {};
+            const latestReading =
+              latestReadingByMeter[`${userIdForMeter}::${meterName}`];
 
-            const lat = Number.isFinite(readingLat)
-              ? readingLat
-              : Number(meterLocation?.lat);
-            const lng = Number.isFinite(readingLng)
-              ? readingLng
-              : Number(meterLocation?.lng);
+            const rawReading = Number(latestReading?.reading);
 
-            const weight = Number(reading?.reading || 0);
+            // Use compressed weights so low-usage meters are still visible next to high-usage meters.
+            const weight =
+              Number.isFinite(rawReading) && rawReading > 0
+                ? Math.max(Math.sqrt(rawReading) * 8, 30)
+                : 30;
 
             return {
               lat,
@@ -708,7 +725,10 @@ export default function UsagePatternScreen() {
               <p className="text-xs text-[#1C1C1C] opacity-40 mb-4">
                 Water consumption distribution across Sri Lanka
               </p>
-              <WaterUsageHeatmap dataPoints={heatmapPoints} />
+              <WaterUsageHeatmap
+                dataPoints={heatmapPoints}
+                renderMode="heatmap"
+              />
             </>
           )}
         </div>

@@ -3,6 +3,21 @@ import { userAPI } from "../../../services/api";
 import { useAuth } from "../../../hooks/useAuth";
 import ExportPDF from "../../../services/ExportPDF";
 
+const resolveUserId = (candidate) => {
+  if (!candidate) return "";
+  if (typeof candidate === "string") return candidate;
+  if (typeof candidate === "object") {
+    return (
+      candidate._id ||
+      candidate.id ||
+      candidate.userId ||
+      candidate.value ||
+      ""
+    );
+  }
+  return String(candidate);
+};
+
 const MONTHS = [
   "January",
   "February",
@@ -20,7 +35,7 @@ const MONTHS = [
 
 export default function BillCalculationScreen() {
   const { user } = useAuth();
-  const userId = user?._id || "69bfa36dd57a736f233c0518";
+  const userId = resolveUserId(user);
 
   const [formData, setFormData] = useState({
     month: new Date().getMonth() + 1,

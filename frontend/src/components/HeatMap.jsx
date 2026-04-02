@@ -1,8 +1,9 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import {
   GoogleMap,
   useJsApiLoader,
   HeatmapLayer,
+  MarkerF,
 } from "@react-google-maps/api";
 
 const LIBRARIES = ["visualization"];
@@ -89,7 +90,11 @@ const RADIUS_OPTIONS = [
   { label: "Large", value: 50 },
 ];
 
-export default function WaterUsageHeatmap({ dataPoints = [] }) {
+export default function WaterUsageHeatmap({
+  dataPoints = [],
+  renderMode = "heatmap",
+  focusPoint = null,
+}) {
   const [map, setMap] = useState(null);
   const [filter, setFilter] = useState("all");
   const [radius, setRadius] = useState(35);
@@ -104,7 +109,21 @@ export default function WaterUsageHeatmap({ dataPoints = [] }) {
   const onLoad = useCallback((mapInstance) => setMap(mapInstance), []);
   const onUnmount = useCallback(() => setMap(null), []);
 
-  const filteredData = dataPoints.filter((d) => {
+  const normalizedData = dataPoints
+    .map((point) => ({
+      lat: Number(point?.lat),
+      lng: Number(point?.lng ?? point?.lon),
+      weight: Number(point?.weight || 0),
+    }))
+    .filter(
+      (point) =>
+        Number.isFinite(point.lat) &&
+        Number.isFinite(point.lng) &&
+        Number.isFinite(point.weight) &&
+        point.weight > 0,
+    );
+
+  const filteredData = normalizedData.filter((d) => {
     if (filter === "high") return d.weight > 200;
     if (filter === "medium") return d.weight >= 100 && d.weight <= 200;
     if (filter === "low") return d.weight < 100;
@@ -138,6 +157,20 @@ export default function WaterUsageHeatmap({ dataPoints = [] }) {
   const totalUsage = filteredData.reduce((sum, d) => sum + d.weight, 0);
   const avgUsage =
     filteredData.length > 0 ? Math.round(totalUsage / filteredData.length) : 0;
+
+  const markerData = filteredData;
+
+  useEffect(() => {
+    if (!map || !focusPoint) return;
+
+    const lat = Number(focusPoint.lat);
+    const lng = Number(focusPoint.lng);
+
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+
+    map.panTo({ lat, lng });
+    map.setZoom(13);
+  }, [map, focusPoint]);
 
   if (loadError) {
     return (
@@ -188,7 +221,16 @@ export default function WaterUsageHeatmap({ dataPoints = [] }) {
             },
           }}
         >
-          <HeatmapLayer data={heatmapData} options={heatmapOptions} />
+          {renderMode === "markers" ? (
+            markerData.map((point, index) => (
+              <MarkerF
+                key={`${point.lat}-${point.lng}-${index}`}
+                position={{ lat: Number(point.lat), lng: Number(point.lng) }}
+              />
+            ))
+          ) : (
+            <HeatmapLayer data={heatmapData} options={heatmapOptions} />
+          )}
         </GoogleMap>
       ) : (
         <div className="flex items-center justify-center h-[520px] bg-[#E6FAFF]">

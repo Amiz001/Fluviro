@@ -105,7 +105,7 @@ const CustomTooltip = ({ active, payload, label }) => {
 };
 
 const UsageScreen = () => {
-  const { user } = useAuth();
+  const { user, isInitializing } = useAuth();
   const navigate = useNavigate();
 
   const [showModal, setShowModal] = useState(false);
@@ -153,8 +153,9 @@ const UsageScreen = () => {
     weeklyChartData.reduce((sum, item) => sum + Number(item.usage || 0), 0) /
     weeklyChartData.length;
 
-  //This should be replace with DB data
-  const userId = user?._id || "69bfa36dd57a736f233c0518";
+  const userId = user?._id;
+
+  const isUserReady = Boolean(userId) && !isInitializing;
 
   const getLastReadingForMeter = (meterName) => {
     if (!meterName) {
@@ -247,11 +248,21 @@ const UsageScreen = () => {
   //Read all meter readings
   const fetchMeterReadings = async () => {
     try {
+      if (!isUserReady) {
+        setMeterReadings([]);
+        return;
+      }
+
       const response = await userAPI.getMeterReadings();
       const allReadings = response?.data || [];
       const userReadings = allReadings.filter(
         (reading) => String(reading?.userId) === String(userId),
       );
+
+      userReadings.sort(
+        (a, b) => new Date(b?.timeStamp) - new Date(a?.timeStamp),
+      );
+
       setMeterReadings(userReadings);
     } catch (error) {
       console.error("Failed to fetch meter readings:", error);
@@ -260,7 +271,8 @@ const UsageScreen = () => {
 
   //Retreive water meters available for the given user ID
   const fetchMeters = async (preferredMeterName = "") => {
-    if (!userId) {
+    if (!isUserReady) {
+      setWaterMeters([]);
       return;
     }
 
@@ -327,7 +339,7 @@ const UsageScreen = () => {
     try {
       const meterName = selectedMeter?.meterName || selectedMeter?.name;
 
-      if (!userId || !meterName) {
+      if (!isUserReady || !meterName) {
         return;
       }
       const response = await userAPI.getDailyUsage(userId, meterName);
@@ -342,7 +354,7 @@ const UsageScreen = () => {
     try {
       const meterName = selectedMeter?.meterName || selectedMeter?.name;
 
-      if (!userId || !meterName) {
+      if (!isUserReady || !meterName) {
         return;
       }
 
@@ -390,22 +402,27 @@ const UsageScreen = () => {
   const fetchMonthlyUsage = async () => {
     try {
       const meterName = selectedMeter?.meterName || selectedMeter?.name;
-      if (!userId || !meterName) {
+     
+      if (!isUserReady || !meterName) {
         return;
       }
       const now = new Date();
       const month = now.getMonth() + 1;
       const year = now.getFullYear();
 
+      console.log("Fetching monthly usage for:", { userId, meterName, month, year });
       const response = await userAPI.getMonthlyUsage(
         userId,
         meterName,
         month,
         year,
       );
+
+      console.log("Monthly usage response:", response.data);
       const usageData = response?.data || {};
       const resolvedMonth = Number(usageData.month || month);
       const resolvedYear = Number(usageData.year || year);
+
 
       setMonthlyUsage(usageData.usage || 0);
       setMonthlyUsageMonth(
@@ -422,7 +439,7 @@ const UsageScreen = () => {
   const fetchDailyUsageLimit = async () => {
     try {
       const meterName = selectedMeter?.meterName || selectedMeter?.name;
-      if (!userId || !meterName) {
+      if (!isUserReady || !meterName) {
         return;
       }
       const response = await userAPI.getDailyUsageLimit(userId, meterName);
@@ -434,8 +451,10 @@ const UsageScreen = () => {
   };
 
   useEffect(() => {
-    fetchMeters();
-  }, [userId]);
+    if (isUserReady) {
+      fetchMeters();
+    }
+  }, [isUserReady, userId]);
 
   useEffect(() => {
     if (selectedMeter?.meterName) {
@@ -447,12 +466,17 @@ const UsageScreen = () => {
   }, [selectedMeter]);
 
   useEffect(() => {
+    if (!isUserReady) {
+      return;
+    }
+
     fetchDailyUsage();
     fetchWeeklyUsage();
     fetchMonthlyUsage();
     fetchMeterReadings();
     fetchDailyUsageLimit();
   }, [
+    isUserReady,
     userId,
     selectedMeter,
     selectedWeek,
@@ -769,10 +793,18 @@ const UsageScreen = () => {
           </thead>
           <tbody>
             {meterReadings.length > 0 ? (
-              meterReadings.slice(0, 5).map((r, i) => {
-                const status = getUsageStatus(r.usage);
+              meterReadings.slice(0, 5).map((r, i, arr) => {
+                const currentReading = Number(r.reading || 0);
+                const nextOlderReading = arr[i + 1];
+                const usageM3 = nextOlderReading
+                  ? Math.max(
+                      currentReading - Number(nextOlderReading.reading || 0),
+                      0,
+                    )
+                  : null;
                 const usageLiters =
-                  r.usage != null ? Math.round(r.usage * 1000) : "—";
+                  usageM3 != null ? Math.round(usageM3 * 1000) : null;
+                const status = getUsageStatus(usageLiters ?? currentReading);
                 return (
                   <tr
                     key={r._id || i}
@@ -784,18 +816,18 @@ const UsageScreen = () => {
                       {formatReadingDate(r.timeStamp)}
                     </td>
                     <td className="px-4 py-4 font-mono text-[#00377F] font-semibold">
-                      {parseFloat(r.reading || 0).toFixed(1)}
+                      {Number.isFinite(currentReading)
+                        ? currentReading.toFixed(1)
+                        : "0.0"}
                     </td>
                     <td className="px-4 py-4">
                       <div className="flex items-center gap-2">
                         <span className="text-[#1C1C1C] font-medium">
-                          {" "}
-                          {/*Convert m³ to liters (1 m³ = 1000 L) and format with commas*/}
-                          {usageLiters !== "—"
+                          {usageLiters != null
                             ? usageLiters.toLocaleString()
                             : "-"}
                         </span>
-                        {usageLiters !== "—" && (
+                        {usageLiters != null && (
                           <span className="text-xs text-[#2695EB] opacity-70">
                             L
                           </span>
@@ -838,7 +870,9 @@ const UsageScreen = () => {
                       />
                     </svg>
                     <span className="text-[#1C1C1C] opacity-40 text-sm">
-                      No meter readings available
+                      {isUserReady
+                        ? "No meter readings available"
+                        : "Loading user account..."}
                     </span>
                   </div>
                 </td>

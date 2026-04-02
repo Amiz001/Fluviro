@@ -296,9 +296,97 @@ export function exportBillPDF(billDetails, waterRates = []) {
   }
 }
 
-// Default export as object with generatePDF method for use in component
+
 const ExportPDF = {
   generatePDF: exportBillPDF,
+  generateTariffReportPDF: (tariffRates = []) => {
+    try {
+      const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+
+      const W = 210;
+      const MARGIN = 16;
+      const COL = W - MARGIN * 2;
+
+      const hex2rgb = (hex) => {
+        const r = parseInt(hex.slice(1, 3), 16);
+        const g = parseInt(hex.slice(3, 5), 16);
+        const b = parseInt(hex.slice(5, 7), 16);
+        return [r, g, b];
+      };
+
+      const setFill = (hex) => doc.setFillColor(...hex2rgb(hex));
+      const setColor = (hex) => doc.setTextColor(...hex2rgb(hex));
+      const setDraw = (hex) => doc.setDrawColor(...hex2rgb(hex));
+
+      setFill("#00377F");
+      doc.rect(0, 0, W, 26, "F");
+      setFill("#2695EB");
+      doc.rect(0, 26, W, 2.5, "F");
+
+      setColor("#FFFFFF");
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(18);
+      doc.text("Water Tariff Tier Report", MARGIN, 16);
+
+      setColor("#E6FAFF");
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(8);
+      doc.text(`Generated on ${new Date().toLocaleString("en-LK")}`, MARGIN, 23);
+
+      let y = 36;
+      setColor("#1C1C1C");
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(11);
+      doc.text("Tariff tiers", MARGIN, y);
+      y += 6;
+
+      setFill("#00377F");
+      doc.rect(MARGIN, y, COL, 8, "F");
+      setColor("#E6FAFF");
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(8);
+      doc.text("MIN UNIT", MARGIN + 4, y + 5.3);
+      doc.text("MAX UNIT", MARGIN + 44, y + 5.3);
+      doc.text("RATE (Rs/m3)", MARGIN + 84, y + 5.3);
+      doc.text("SERVICE CHARGE (Rs)", MARGIN + 130, y + 5.3);
+      y += 8;
+
+      const sortedRates = [...tariffRates].sort(
+        (a, b) => Number(a.minUnit || 0) - Number(b.minUnit || 0),
+      );
+
+      sortedRates.forEach((row, index) => {
+        const rowY = y + index * 9;
+        setFill(index % 2 === 0 ? "#FFFFFF" : "#F1F2FC");
+        doc.rect(MARGIN, rowY, COL, 9, "F");
+
+        setColor("#1C1C1C");
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(8.5);
+        doc.text(String(Number(row.minUnit ?? 0).toFixed(2)), MARGIN + 4, rowY + 6);
+        doc.text(String(Number(row.maxUnit ?? 0).toFixed(2)), MARGIN + 44, rowY + 6);
+        doc.text(String(Number(row.rate ?? 0).toFixed(2)), MARGIN + 84, rowY + 6);
+        doc.text(String(Number(row.serviceCharge ?? 0).toFixed(2)), MARGIN + 130, rowY + 6);
+      });
+
+      if (sortedRates.length === 0) {
+        setColor("#991B1B");
+        doc.setFont("helvetica", "normal");
+        doc.text("No tariff tiers available.", MARGIN + 4, y + 6);
+      }
+
+      y += Math.max(sortedRates.length, 1) * 9 + 10;
+      setDraw("#E6FAFF");
+      doc.setLineWidth(0.4);
+      doc.line(MARGIN, y, MARGIN + COL, y);
+
+      const fileName = `Tariff_Report_${new Date().toISOString().split("T")[0]}.pdf`;
+      doc.save(fileName);
+    } catch (error) {
+      console.error("Error generating tariff report PDF:", error);
+      alert("Failed to generate tariff report PDF");
+    }
+  },
 };
 
 export default ExportPDF;

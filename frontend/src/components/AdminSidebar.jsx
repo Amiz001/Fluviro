@@ -1,59 +1,69 @@
-import { useState } from 'react'
-import { Ico } from './Icons.jsx'
+import { useState } from "react";
+import { Ico } from "./Icons.jsx";
 
 const NAV = [
-  { id:"dashboard",  label:"Dashboard",   icon:"dashboard" },
-  { id:"users", label:"Users", icon:"droplet",
-    children:[
-      { id:"all-users",  label:"User info" },
-    ]
+  { id: "dashboard", label: "Dashboard", icon: "dashboard" },
+  {
+    id: "users",
+    label: "Users",
+    icon: "droplet",
+    children: [{ id: "all-users", label: "User info" }],
   },
-    { id:"water-meter", label:"Water Meter", icon:"usage",
-    children:[
-      { id:"usage-overview",   label:"Overview" },
-      { id:"usage-daily",      label:"Daily Usage" },
-      { id:"usage-monthly",    label:"Monthly Report" },
-    ]
+  {
+    id: "Water Usage",
+    label: "Water Meter",
+    icon: "usage",
+    children: [
+      { id: "usage-overview", label: "Meter Management" },
+      { id: "meter-readings", label: "Meter Readings" },
+      { id: "rate-management", label: "Tariff Management" },
+    ],
   },
-  { id:"activities", label:"Activities", icon:"droplet",
-    children:[
-      { id:"quality-overview",  label:"Overview" },
-      { id:"quality-activities",    label:"Activities" },
-    ]
+  {
+    id: "activities",
+    label: "Activities",
+    icon: "droplet",
+    children: [
+      { id: "quality-overview", label: "Overview" },
+      { id: "quality-activities", label: "Activities" },
+    ],
   },
 ];
 
 export default function Sidebar({ active, onNav, onLogout, collapsed }) {
-
   const [open, setOpen] = useState({});
-  const toggleOpen = (id) => setOpen(p => ({ ...p, [id]: !p[id] }));
-
-  // figure out which top-level item is "active"
-  const activeParent = (() => {
-    for (const item of NAV) {
-      if (item.id === active) return item.id;
-      if (item.children?.some(c => c.id === active)) return item.id;
-    }
-    return null;
-  })();
+  const toggleOpen = (id) => setOpen((p) => ({ ...p, [id]: !p[id] }));
 
   return (
-    <aside className={`${collapsed ? "w-[70px]" : "w-[230px]"} bg-white h-screen flex flex-col flex-shrink-0 border-r border-[#E6EAFF] transition-all duration-300`}>
-
+    <aside
+      className={`${collapsed ? "w-[70px]" : "w-[230px]"} bg-white h-screen flex flex-col flex-shrink-0 border-r border-[#E6EAFF] transition-all duration-300`}
+    >
       {/* Logo */}
-      <div className={`flex items-center ${collapsed ? "justify-center py-7" : "gap-2.5 px-5 py-7"}`}>
+      <div
+        className={`flex items-center ${collapsed ? "justify-center py-7" : "gap-2.5 px-5 py-7"}`}
+      >
         <div className="w-9 h-9 rounded-xl bg-[#00377F] flex items-center justify-center flex-shrink-0">
           <Ico n="droplet" size={17} cls="text-white" />
         </div>
-        {!collapsed && <span className="text-lg font-extrabold text-[#00377F] tracking-tight">Aqua</span>}
+        {!collapsed && (
+          <span className="text-lg font-extrabold text-[#00377F] tracking-tight">
+            Aqua
+          </span>
+        )}
       </div>
 
-      {!collapsed && <p className="text-[10px] font-bold text-gray-400 tracking-widest uppercase px-5 mb-2">Menu</p>}
+      {!collapsed && (
+        <p className="text-[10px] font-bold text-gray-400 tracking-widest uppercase px-5 mb-2">
+          Menu
+        </p>
+      )}
 
-      <nav className={`flex-1 flex flex-col gap-0.5 ${collapsed ? "px-2" : "px-3"} overflow-y-auto`}>
-        {NAV.map(item => {
-          const isActive   = active === item.id;
-          const isParentOf = item.children?.some(c => c.id === active);
+      <nav
+        className={`flex-1 flex flex-col gap-0.5 ${collapsed ? "px-2" : "px-3"} overflow-y-auto`}
+      >
+        {NAV.map((item) => {
+          const isActive = active === item.id;
+          const isParentOf = item.children?.some((c) => c.id === active);
           const highlighted = isActive || isParentOf;
           const isExpanded = open[item.id];
 
@@ -75,30 +85,51 @@ export default function Sidebar({ active, onNav, onLogout, collapsed }) {
                     }
                   }}
                   className={`nav-btn ${isActive ? "text-[#2695EB] font-extrabold" : ""} flex items-center ${collapsed ? "justify-center px-0" : "gap-3 px-3"} w-full py-2.5 rounded-xl text-sm font-semibold transition-colors`}
-                  style={{ color: isActive ? undefined : isParentOf ? "#2695EB" : "#6B7A99" }}
+                  style={{
+                    color: isActive
+                      ? undefined
+                      : isParentOf
+                        ? "#2695EB"
+                        : "#6B7A99",
+                  }}
                 >
                   <Ico n={item.icon} size={18} />
 
-                  {!collapsed && <>
-                    <span className="flex-1 text-left">{item.label}</span>
+                  {!collapsed && (
+                    <>
+                      <span className="flex-1 text-left">{item.label}</span>
 
-                    {item.id === "reminders" && (
-                      <span className="text-[10px] font-bold bg-[#2695EB] text-white rounded-full px-1.5 py-0.5">12+</span>
-                    )}
+                      {item.id === "reminders" && (
+                        <span className="text-[10px] font-bold bg-[#2695EB] text-white rounded-full px-1.5 py-0.5">
+                          12+
+                        </span>
+                      )}
 
-                    {item.children && (
-                      <svg
-                        width="12" height="12" viewBox="0 0 12 12" fill="none"
-                        style={{
-                          transition: "transform 0.2s",
-                          transform: isExpanded ? "rotate(180deg)" : "rotate(0deg)",
-                          color: isParentOf ? "#2695EB" : "#6B7A99",
-                        }}
-                      >
-                        <path d="M2 4l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                      </svg>
-                    )}
-                  </>}
+                      {item.children && (
+                        <svg
+                          width="12"
+                          height="12"
+                          viewBox="0 0 12 12"
+                          fill="none"
+                          style={{
+                            transition: "transform 0.2s",
+                            transform: isExpanded
+                              ? "rotate(180deg)"
+                              : "rotate(0deg)",
+                            color: isParentOf ? "#2695EB" : "#6B7A99",
+                          }}
+                        >
+                          <path
+                            d="M2 4l4 4 4-4"
+                            stroke="currentColor"
+                            strokeWidth="1.5"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
+                        </svg>
+                      )}
+                    </>
+                  )}
                 </button>
               </div>
 
@@ -106,13 +137,15 @@ export default function Sidebar({ active, onNav, onLogout, collapsed }) {
               {item.children && !collapsed && (
                 <div
                   style={{
-                    maxHeight: isExpanded ? `${item.children.length * 44}px` : "0px",
+                    maxHeight: isExpanded
+                      ? `${item.children.length * 44}px`
+                      : "0px",
                     overflow: "hidden",
                     transition: "max-height 0.25s ease",
                   }}
                 >
                   <div className="ml-4 pl-3 border-l border-[#E6EAFF] mt-0.5 mb-1 flex flex-col gap-0.5">
-                    {item.children.map(child => {
+                    {item.children.map((child) => {
                       const childActive = active === child.id;
                       return (
                         <div key={child.id} className="relative">
@@ -140,13 +173,26 @@ export default function Sidebar({ active, onNav, onLogout, collapsed }) {
         })}
       </nav>
 
-      {!collapsed && <p className="text-[10px] font-bold text-gray-400 tracking-widest uppercase px-5 mt-5 mb-2">General</p>}
+      {!collapsed && (
+        <p className="text-[10px] font-bold text-gray-400 tracking-widest uppercase px-5 mt-5 mb-2">
+          General
+        </p>
+      )}
 
-      <div className={`flex flex-col gap-0.5 ${collapsed ? "px-2" : "px-3"} mb-4`}>
-        {[["Settings", "settings"], ["Help", "mail"], ["Logout", "logout"]].map(([l, ic]) => (
-          <button key={l} onClick={l === "Logout" ? onLogout : undefined}
+      <div
+        className={`flex flex-col gap-0.5 ${collapsed ? "px-2" : "px-3"} mb-4`}
+      >
+        {[
+          ["Settings", "settings"],
+          ["Help", "mail"],
+          ["Logout", "logout"],
+        ].map(([l, ic]) => (
+          <button
+            key={l}
+            onClick={l === "Logout" ? onLogout : undefined}
             className={`nav-btn flex items-center ${collapsed ? "justify-center px-0" : "gap-3 px-3"} w-full py-2.5 rounded-xl text-sm font-semibold`}
-            style={{ color: l === "Logout" ? "#ef4444" : "#6B7A99" }}>
+            style={{ color: l === "Logout" ? "#ef4444" : "#6B7A99" }}
+          >
             <Ico n={ic} size={18} />
             {!collapsed && l}
           </button>

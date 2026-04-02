@@ -3,6 +3,21 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { userAPI } from "../../../services/api";
 import { useAuth } from "../../../hooks/useAuth";
 
+const resolveUserId = (candidate) => {
+  if (!candidate) return "";
+  if (typeof candidate === "string") return candidate;
+  if (typeof candidate === "object") {
+    return (
+      candidate._id ||
+      candidate.id ||
+      candidate.userId ||
+      candidate.value ||
+      ""
+    );
+  }
+  return String(candidate);
+};
+
 const formatDateTime = (timestamp) => {
   if (!timestamp) return "-";
   const date = new Date(timestamp);
@@ -22,7 +37,7 @@ const AllReadingsScreen = () => {
   const [searchParams] = useSearchParams();
   const { user } = useAuth();
 
-  const userId = user?._id || "69bfa36dd57a736f233c0518"; //Remove this later
+  const userId = resolveUserId(user);
   const queryMeterName = (searchParams.get("meterName") || "").trim();
 
   const [meters, setMeters] = useState([]);
