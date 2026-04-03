@@ -22,9 +22,9 @@ const RainIcon = () => (
 const circleBase = { width: 36, height: 36, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, zIndex: 1, position: "relative" };
 
 const StepCircle = ({ status }) =>
-  status === "done"
-    ? <div style={{ ...circleBase, background: "#f0fdf4", border: "1.5px solid #86efac" }}><CheckIcon /></div>
-    : <div style={{ ...circleBase, background: "#fef2f2", border: "1.5px solid #fca5a5" }}><RainIcon /></div>;
+  status === "rain"
+    ? <div style={{ ...circleBase, background: "#fef2f2", border: "1.5px solid #fca5a5" }}><RainIcon /></div>
+    : <div style={{ ...circleBase, background: "#f0fdf4", border: "1.5px solid #86efac" }}><CheckIcon /></div>;
 
 const Step = ({ step, isLast }) => (
   <div style={{ display: "flex", gap: 16, position: "relative" }}>
@@ -41,7 +41,7 @@ const Step = ({ step, isLast }) => (
 );
 
 export default function RainTriggerSteps({ steps = [] }) {
-  const isTriggered = steps.some((step) => step.status === "active");
+  const isTriggered = steps.some((step) => step.status === "rain");
 
   return (
     <div style={{ background: "#fff", borderRadius: 14, border: "0.5px solid #fca5a5", overflow: "hidden", fontFamily: "'Segoe UI', system-ui, sans-serif", maxWidth: 600 }}>
@@ -63,7 +63,7 @@ export default function RainTriggerSteps({ steps = [] }) {
       <div style={{ padding: "20px 20px 24px" }}>
         {steps.length > 0
           ? steps.map((step, i) => <Step key={step.id || i} step={step} isLast={i === steps.length - 1} />)
-          : <p style={{ margin: 0, fontSize: 13, color: "#94a3b8" }}>No rain trigger events yet.</p>}
+          : <p style={{ margin: 0, fontSize: 13, color: "#94a3b8" }}>No due reminders yet for rain check.</p>}
       </div>
     </div>
   );

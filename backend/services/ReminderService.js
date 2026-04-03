@@ -35,6 +35,111 @@ const fetchForecast = async (location) => {
   return res.data.list;
 };
 
+const fetchCurrentWeather = async (location) => {
+  const API_KEY = process.env.OPENWEATHER_API_KEY;
+  const BASE_URL = process.env.WEATHER_API_BASE_URL;
+  const UNITS = process.env.WEATHER_UNITS || "metric";
+  const params =
+    typeof location === "string"
+      ? { q: location, units: UNITS, appid: API_KEY }
+      : { lat: location.lat, lon: location.lon, units: UNITS, appid: API_KEY };
+
+  const res = await axios.get(`${BASE_URL}/weather`, {
+    params,
+    timeout: 10000,
+  });
+
+  return res.data;
+};
+
+const resolveReminderLocation = async (userId) => {
+  const meter = await WaterMeter.findOne({ userId }).sort({ _id: -1 }).lean();
+
+  if (meter?.location?.lat != null && meter?.location?.lon != null) {
+    return {
+      lat: meter.location.lat,
+      lon: meter.location.lon,
+      locationName: meter.location.locationName || null,
+      meterName: meter.meterName || null,
+    };
+  }
+
+  const reminder = await Reminder.findOne({ userId })
+    .sort({ _id: -1 })
+    .select("location meterName")
+    .lean();
+
+  if (reminder?.location?.lat != null && reminder?.location?.lon != null) {
+    return {
+      lat: reminder.location.lat,
+      lon: reminder.location.lon,
+      locationName: reminder.location.locationName || null,
+      meterName: reminder.meterName || null,
+    };
+  }
+
+  return null;
+};
+
+export const getCurrentWeatherForUser = async (userId) => {
+  const resolved = await resolveReminderLocation(userId);
+
+  if (!resolved) {
+    return {
+      hasLocation: false,
+      message: "No location found for this user.",
+    };
+  }
+
+  try {
+    const weather = await fetchCurrentWeather({ lat: resolved.lat, lon: resolved.lon });
+
+    return {
+      hasLocation: true,
+      isLive: true,
+      location: {
+        name: resolved.locationName,
+        meterName: resolved.meterName,
+        lat: resolved.lat,
+        lon: resolved.lon,
+        city: weather?.name || null,
+        country: weather?.sys?.country || null,
+      },
+      weather: {
+        tempC: typeof weather?.main?.temp === "number" ? Math.round(weather.main.temp) : null,
+        feelsLike: typeof weather?.main?.feels_like === "number"
+          ? Math.round(weather.main.feels_like)
+          : null,
+        condition: weather?.weather?.[0]?.main || null,
+        description: weather?.weather?.[0]?.description || null,
+      },
+      updatedAt: new Date().toISOString(),
+    };
+  } catch (error) {
+    console.error("Current weather API error:", error.message);
+
+    return {
+      hasLocation: true,
+      isLive: false,
+      location: {
+        name: resolved.locationName,
+        meterName: resolved.meterName,
+        lat: resolved.lat,
+        lon: resolved.lon,
+        city: null,
+        country: null,
+      },
+      weather: {
+        tempC: null,
+        feelsLike: null,
+        condition: null,
+        description: null,
+      },
+      updatedAt: new Date().toISOString(),
+    };
+  }
+};
+
 export const checkRain = async (location, scheduledTime) => {
   try {
     const RAIN_THRESHOLD =

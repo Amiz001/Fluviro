@@ -64,9 +64,6 @@ export default function ReminderCard({ reminder, onEdit, onDelete }) {
           <button onClick={() => onDelete?.(reminder.id)} className="px-3 py-[5px] rounded-lg epilogue text-[11px] font-semibold border border-red-200 bg-red-50 text-red-600 hover:bg-red-100 transition-all">
             Delete
           </button>
-          <span className="epilogue text-[10px] font-semibold px-2 py-0.5 rounded-full ml-auto" style={{ background: "#e6faff", color: "#00377f" }}>
-            On
-          </span>
         </div>
       </div>
     </div>

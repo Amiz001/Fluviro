@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import { DateTime } from "luxon";
 import Reminder from "../models/Reminder.js";
+import Notification from "../models/Notification.js";
 import WaterMeter from "../models/WaterMeter.js";
 import {
   normalizeTime,
@@ -9,6 +10,7 @@ import {
 } from "../utils/dateTimeUtils.js";
 import { formatReminder } from "../utils/reminderFormatter.js";
 import { ALLOWED_DAYS } from "../constants/days.js";
+import { getCurrentWeatherForUser } from "../services/ReminderService.js";
 
 const parseBooleanFlag = (value) => {
   if (typeof value === "boolean") return value;
@@ -136,6 +138,26 @@ export const getAllReminders = async (req, res) => {
   }
 };
 
+export const getCurrentWeather = async (req, res) => {
+  try {
+    const { userId } = req.query;
+
+    if (!userId) {
+      return res.status(400).json({ message: "userId is required" });
+    }
+
+    if (!mongoose.Types.ObjectId.isValid(userId)) {
+      return res.status(400).json({ message: "Invalid userId" });
+    }
+
+    const payload = await getCurrentWeatherForUser(userId);
+    return res.status(200).json(payload);
+  } catch (error) {
+    console.error("Error in getCurrentWeather:", error);
+    return res.status(500).json({ message: "Server error" });
+  }
+};
+
 export const getReminderById = async (req, res) => {
   try {
     const { id } = req.params;
@@ -246,6 +268,8 @@ export const deleteReminder = async (req, res) => {
     if (!deletedReminder) {
       return res.status(404).json({ message: "Reminder not found" });
     }
+
+    await Notification.deleteMany({ reminderId: deletedReminder._id });
 
     res.status(200).json({ message: "Reminder deleted successfully" });
   } catch (error) {

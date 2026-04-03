@@ -8,7 +8,7 @@ import ReminderCard from "../../components/reminder/ReminderCard";
 import ReminderEdit from "../../components/reminder/ReminderEdit";
 import StatCard from "../../components/reminder/StatCard";
 import Toast from "../../components/Toast";
-import { reminderAPI } from "../../services/api";
+import { notificationAPI, reminderAPI } from "../../services/api";
 import { useAuth } from "../../hooks/useAuth";
 import { jwtDecode } from "jwt-decode";
 
@@ -24,6 +24,16 @@ const Reminders = () => {
   const [showEditModal, setShowEditModal] = useState(false);
   const [showExportModal, setShowExportModal] = useState(false);
   const [editingReminder, setEditingReminder] = useState(null);
+  const [weatherData, setWeatherData] = useState({
+    city: "",
+    country: "",
+    tempC: null,
+    condition: "",
+    feelsLike: null,
+    isLive: false,
+    locationName: "",
+  });
+  const [notificationCount, setNotificationCount] = useState(0);
 
   const getUserId = useCallback(() => {
     if (user?._id) return user._id;
@@ -76,6 +86,7 @@ const Reminders = () => {
     return {
       ...item,
       id: item._id,
+      rawTime: item.time,
       desc: item.notes || "",
       done: false,
       due: isDue,
@@ -119,6 +130,60 @@ const Reminders = () => {
   useEffect(() => {
     loadReminders();
   }, [loadReminders]);
+
+  const loadCurrentWeather = useCallback(async () => {
+    const userId = getUserId();
+    if (!userId) return;
+
+    try {
+      const res = await reminderAPI.getCurrentWeather(userId);
+      const payload = res?.data || {};
+
+      setWeatherData({
+        city: payload?.location?.city || payload?.location?.name || "Location unavailable",
+        country: payload?.location?.country || "",
+        tempC: typeof payload?.weather?.tempC === "number" ? payload.weather.tempC : null,
+        condition: payload?.weather?.description || payload?.weather?.condition || "Weather unavailable",
+        feelsLike: typeof payload?.weather?.feelsLike === "number" ? payload.weather.feelsLike : null,
+        isLive: Boolean(payload?.isLive),
+        locationName: payload?.location?.name || "",
+      });
+    } catch {
+      setWeatherData((prev) => ({
+        ...prev,
+        isLive: false,
+      }));
+    }
+  }, [getUserId]);
+
+  useEffect(() => {
+    loadCurrentWeather();
+    const intervalId = setInterval(loadCurrentWeather, 60000);
+    return () => clearInterval(intervalId);
+  }, [loadCurrentWeather]);
+
+  const loadNotificationCount = useCallback(async () => {
+    const userId = getUserId();
+    if (!userId) return;
+
+    try {
+      const res = await notificationAPI.getUserNotifications(userId);
+      const total = typeof res?.data?.count === "number"
+        ? res.data.count
+        : Array.isArray(res?.data?.data)
+          ? res.data.data.length
+          : 0;
+      setNotificationCount(total);
+    } catch {
+      setNotificationCount(0);
+    }
+  }, [getUserId]);
+
+  useEffect(() => {
+    loadNotificationCount();
+    const intervalId = setInterval(loadNotificationCount, 60000);
+    return () => clearInterval(intervalId);
+  }, [loadNotificationCount]);
 
   const handleCreateReminder = async (payload) => {
     const userId = getUserId();
@@ -180,32 +245,77 @@ const Reminders = () => {
   const Active = reminders.filter((item) => !item.done).length;
   const NotComplete = reminders.filter((item) => item.due && !item.done).length;
   const Completed = reminders.filter((item) => item.done).length;
-  const Notification = reminders.filter((item) => item.notifyEmail).length;
+
+  const toFillPct = useCallback((count) => {
+    if (!reminders.length || count <= 0) return "0%";
+    const rawPct = Math.round((count / reminders.length) * 100);
+    const visiblePct = Math.max(rawPct, 8);
+    return `${Math.min(visiblePct, 100)}%`;
+  }, [reminders.length]);
+
+  const isRainNow = /rain|drizzle|thunder|shower/i.test(weatherData.condition || "");
+
+  const rainTriggerSteps = useMemo(() => {
+    const now = Date.now();
+
+    return reminders
+      .map((item) => {
+        const scheduledAt = new Date(`${item.date}T${item.rawTime || "00:00"}:00`);
+        if (Number.isNaN(scheduledAt.getTime()) || scheduledAt.getTime() > now) {
+          return null;
+        }
+
+        return {
+          id: item.id,
+          name: item.title || "Reminder",
+          desc: item.desc || "No description",
+          time: item.time,
+          sortKey: scheduledAt.getTime(),
+          status: isRainNow ? "rain" : "normal",
+        };
+      })
+      .filter(Boolean)
+      .sort((a, b) => b.sortKey - a.sortKey)
+      .slice(0, 3)
+      .map((step) => {
+        const cleaned = { ...step };
+        delete cleaned.sortKey;
+        return cleaned;
+      });
+  }, [reminders, isRainNow]);
 
   return (
     <div className="space-y-5 p-2 md:p-3">
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 md:gap-4">
-        <StatCard value={String(Active)} label="Active reminders" fillPct="80%" color="#2695eb" />
-        <StatCard value={String(NotComplete)} label="Not complete" fillPct="22%" color="#ef4444" />
-        <StatCard value={String(Completed)} label="Completed" fillPct="63%" color="#16a34a" />
-        <StatCard value={String(Notification)} label="Notifications" fillPct="78%" color="#64748b" />
+        <StatCard value={String(Active)} label="Active reminders" fillPct={toFillPct(Active)} color="#2695eb" />
+        <StatCard value={String(NotComplete)} label="Not complete" fillPct={toFillPct(NotComplete)} color="#ef4444" />
+        <StatCard value={String(Completed)} label="Completed" fillPct={toFillPct(Completed)} color="#16a34a" />
+        <StatCard value={String(notificationCount)} label="Notifications" fillPct={toFillPct(notificationCount)} color="#64748b" />
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_360px] gap-4 md:gap-5 items-start">
         <section className="space-y-4">
-          <button
-            onClick={() => setShowAddModal(true)}
-            className="w-full rounded-2xl bg-[#2695eb] hover:bg-[#1f87d7] text-white py-3.5 px-5 text-[18px] md:text-[20px] font-medium transition-colors"
-          >
-            + Add new reminder
-          </button>
+          <div className="flex items-center gap-2 md:gap-3">
+            <button
+              onClick={() => setShowAddModal(true)}
+              className="flex-1 rounded-xl bg-[#2695eb] hover:bg-[#1f87d7] text-white py-2.5 px-4 text-[14px] md:text-[16px] font-medium transition-colors"
+            >
+              + Add new reminder
+            </button>
+            <button
+              onClick={() => setShowExportModal(true)}
+              className="shrink-0 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs md:text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-colors"
+            >
+              Export
+            </button>
+          </div>
 
           <div className="flex items-center justify-between gap-3">
             <h3 className="text-[16px] tracking-[0.18em] text-[#64748b] uppercase font-semibold">All reminders</h3>
             <div className="bg-[#f1f5f9] border border-slate-200 rounded-xl p-1 flex items-center gap-1">
               <button
                 onClick={() => setActiveFilter("all")}
-                className={`px-4 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+                className={`px-3 py-1 rounded-lg text-xs font-medium transition-colors ${
                   activeFilter === "all" ? "bg-[#00377f] text-white" : "text-slate-600 hover:bg-white"
                 }`}
               >
@@ -213,7 +323,7 @@ const Reminders = () => {
               </button>
               <button
                 onClick={() => setActiveFilter("active")}
-                className={`px-4 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+                className={`px-3 py-1 rounded-lg text-xs font-medium transition-colors ${
                   activeFilter === "active" ? "bg-[#00377f] text-white" : "text-slate-600 hover:bg-white"
                 }`}
               >
@@ -221,7 +331,7 @@ const Reminders = () => {
               </button>
               <button
                 onClick={() => setActiveFilter("done")}
-                className={`px-4 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+                className={`px-3 py-1 rounded-lg text-xs font-medium transition-colors ${
                   activeFilter === "done" ? "bg-[#00377f] text-white" : "text-slate-600 hover:bg-white"
                 }`}
               >
@@ -251,20 +361,18 @@ const Reminders = () => {
         </section>
 
         <aside className="space-y-4 xl:sticky xl:top-4">
-          <CurrentWeatherCard city="Colombo" country="LK" tempC={30} condition="Partly cloudy" feelsLike={34} isLive />
+          <CurrentWeatherCard
+            city={weatherData.city}
+            country={weatherData.country}
+            tempC={weatherData.tempC}
+            condition={weatherData.condition}
+            feelsLike={weatherData.feelsLike}
+            isLive={weatherData.isLive}
+          />
           <RainTrigger
-            steps={[
-              { id: 1, name: "Rain forecast checked", desc: "No heavy rain expected in next 12h.", time: "2 min ago", status: "done" },
-              { id: 2, name: "Overflow protection", desc: "Keep overflow alerts active until midnight.", time: "Now", status: "active" },
-            ]}
+            steps={rainTriggerSteps}
           />
           <CalendarView reminders={reminders} onDateSelect={() => {}} />
-          <button
-            onClick={() => setShowExportModal(true)}
-            className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-colors"
-          >
-            Export reminders
-          </button>
         </aside>
       </div>
 
@@ -291,6 +399,7 @@ const Reminders = () => {
       {showExportModal && (
         <ExportModal
           reminders={reminders}
+          currentWeather={weatherData}
           onClose={() => setShowExportModal(false)}
           onExport={() => setToast("Export completed")}
         />

@@ -33,8 +33,8 @@ const CustomToolbar = ({ date, onNavigate }) => (
 //show red dot
 const CustomEvent = ({ event }) => {
   return (
-    <div className={`flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-medium truncate `}>
-      <span className="w-1.5 h-1.5 rounded-full flex-shrink-0"  />
+    <div className="flex items-center gap-1 px-1 py-0.5 rounded-md text-[9px] font-medium leading-none text-slate-700 truncate">
+      <span className="w-1.5 h-1.5 rounded-full flex-shrink-0 bg-red-500" />
       <span className="truncate">{event.title}</span>
     </div>
   );
@@ -57,7 +57,7 @@ const calendarStyles = `
   .rbc-tailwind .rbc-day-bg:hover { background: #f8fafc; cursor: pointer; }
   .rbc-tailwind .rbc-event { background: transparent; border: none; padding: 1px 2px; box-shadow: none; }
   .rbc-tailwind .rbc-event:focus { outline: none; }
-  .rbc-tailwind .rbc-event-content { font-size: 10px; }
+  .rbc-tailwind .rbc-event-content { font-size: 9px; }
   .rbc-tailwind .rbc-show-more { font-size: 10px; color: #2695eb; font-weight: 600; padding: 0 6px; background: transparent; }
 `;
 

@@ -40,6 +40,7 @@ export const adminAPI = {
 export const reminderAPI = {
   createReminder: (data) => axiosInstance.post('/reminders', data),
   getReminders: (userId) => axiosInstance.get('/reminders', { params: { userId } }),
+  getCurrentWeather: (userId) => axiosInstance.get('/reminders/weather/current', { params: { userId } }),
   updateReminder: (id, data) => axiosInstance.put(`/reminders/${id}`, data),
   deleteReminder: (id) => axiosInstance.delete(`/reminders/${id}`),
 };
