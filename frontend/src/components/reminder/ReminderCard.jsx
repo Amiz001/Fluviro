@@ -1,20 +1,23 @@
 const COLORS = {
-  due: "#ef4444",
+  due: "#16a34a",
   active: "#2695eb",
-  completed: "#cbd5e1",
+  completed: "#16a34a",
 };
 
+// Colors for reminder status
 const getStatusColor = (reminder) => {
   if (reminder?.done) return COLORS.completed;
   if (reminder?.due) return COLORS.due;
   return COLORS.active;
 };
 
+// Border colors for reminder card
 const getBorderColor = (reminder) => {
   if (reminder?.done) return "#e2e8f0";
-  if (reminder?.due) return "#fecaca";
+  if (reminder?.due) return "#bbf7d0";
   return "#bfdbfe";
 };
+
 
 export default function ReminderCard({ reminder, onEdit, onDelete }) {
   return (
@@ -23,7 +26,7 @@ export default function ReminderCard({ reminder, onEdit, onDelete }) {
       style={{
         borderColor: getBorderColor(reminder),
         opacity: reminder.done ? 0.65 : 1,
-        boxShadow: reminder.due ? "0 2px 12px rgba(239,68,68,0.08)" : undefined,
+        boxShadow: reminder.due ? "0 2px 12px rgba(22,163,74,0.12)" : undefined,
       }}
     >
       <div className="h-1 transition-all duration-300" style={{ background: getStatusColor(reminder) }} />

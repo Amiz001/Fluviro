@@ -7,10 +7,10 @@ import ReminderAdd from "../../components/reminder/ReminderAdd";
 import ReminderCard from "../../components/reminder/ReminderCard";
 import ReminderEdit from "../../components/reminder/ReminderEdit";
 import StatCard from "../../components/reminder/StatCard";
-import Toast from "../../components/Toast";
 import { notificationAPI, reminderAPI } from "../../services/api";
 import { useAuth } from "../../hooks/useAuth";
 import { jwtDecode } from "jwt-decode";
+import Swal from "sweetalert2";
 
 const Reminders = () => {
   const { user } = useAuth();
@@ -19,7 +19,6 @@ const Reminders = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
-  const [toast, setToast] = useState("");
   const [showAddModal, setShowAddModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [showExportModal, setShowExportModal] = useState(false);
@@ -188,18 +187,18 @@ const Reminders = () => {
   const handleCreateReminder = async (payload) => {
     const userId = getUserId();
     if (!userId) {
-      setToast("Please login again");
+      Swal.fire({ icon: "warning", title: "Please login again" });
       return false;
     }
 
     try {
       setIsSaving(true);
       await reminderAPI.createReminder({ ...payload, userId });
-      setToast("Reminder created");
+      Swal.fire({ icon: "success", title: "Reminder created", timer: 1500, showConfirmButton: false });
       await loadReminders();
       return true;
     } catch (err) {
-      setToast(err.response?.data?.message || "Create failed");
+      Swal.fire({ icon: "error", title: err.response?.data?.message || "Create failed" });
       return false;
     } finally {
       setIsSaving(false);
@@ -215,11 +214,11 @@ const Reminders = () => {
     try {
       setIsSaving(true);
       await reminderAPI.updateReminder(id, payload);
-      setToast("Reminder updated");
+      Swal.fire({ icon: "success", title: "Reminder updated", timer: 1500, showConfirmButton: false });
       await loadReminders();
       return true;
     } catch (err) {
-      setToast(err.response?.data?.message || "Update failed");
+      Swal.fire({ icon: "error", title: err.response?.data?.message || "Update failed" });
       return false;
     } finally {
       setIsSaving(false);
@@ -227,12 +226,24 @@ const Reminders = () => {
   };
 
   const handleDeleteReminder = async (id) => {
+    const result = await Swal.fire({
+      title: "Delete this reminder?",
+      text: "This action cannot be undone.",
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonText: "Yes, delete",
+      cancelButtonText: "Cancel",
+      confirmButtonColor: "#dc2626",
+    });
+
+    if (!result.isConfirmed) return;
+
     try {
       await reminderAPI.deleteReminder(id);
-      setToast("Reminder deleted");
+      Swal.fire({ icon: "success", title: "Reminder deleted", timer: 1400, showConfirmButton: false });
       await loadReminders();
     } catch (err) {
-      setToast(err.response?.data?.message || "Delete failed");
+      Swal.fire({ icon: "error", title: err.response?.data?.message || "Delete failed" });
     }
   };
 
@@ -244,7 +255,6 @@ const Reminders = () => {
 
   const Active = reminders.filter((item) => !item.done).length;
   const NotComplete = reminders.filter((item) => item.due && !item.done).length;
-  const Completed = reminders.filter((item) => item.done).length;
 
   const toFillPct = useCallback((count) => {
     if (!reminders.length || count <= 0) return "0%";
@@ -286,10 +296,9 @@ const Reminders = () => {
 
   return (
     <div className="space-y-5 p-2 md:p-3">
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 md:gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 md:gap-4">
         <StatCard value={String(Active)} label="Active reminders" fillPct={toFillPct(Active)} color="#2695eb" />
-        <StatCard value={String(NotComplete)} label="Not complete" fillPct={toFillPct(NotComplete)} color="#ef4444" />
-        <StatCard value={String(Completed)} label="Completed" fillPct={toFillPct(Completed)} color="#16a34a" />
+        <StatCard value={String(NotComplete)} label="Completed" fillPct={toFillPct(NotComplete)} color="#16a34a" />
         <StatCard value={String(notificationCount)} label="Notifications" fillPct={toFillPct(notificationCount)} color="#64748b" />
       </div>
 
@@ -401,12 +410,13 @@ const Reminders = () => {
           reminders={reminders}
           currentWeather={weatherData}
           onClose={() => setShowExportModal(false)}
-          onExport={() => setToast("Export completed")}
+          onExport={() => {
+            Swal.fire({ icon: "success", title: "Export completed", timer: 1400, showConfirmButton: false });
+          }}
         />
       )}
 
       {isSaving && <div className="text-sm text-slate-500">Saving changes...</div>}
-      {toast && <Toast msg={toast} onDone={() => setToast("")} />}
     </div>
   );
 };

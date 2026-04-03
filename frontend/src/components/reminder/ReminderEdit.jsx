@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-// ── Icons ──────────────────────────────────────────────
+//icons
 const BellIcon = () => (
   <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
     <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
@@ -61,6 +61,7 @@ const SaveIcon = () => (
   </svg>
 );
 
+// Colors for reminder status
 const Checkbox = ({ checked, onChange }) => (
   <button
     onClick={(e) => { e.stopPropagation(); onChange(); }}
@@ -76,7 +77,7 @@ const Checkbox = ({ checked, onChange }) => (
   </button>
 );
 
-// reminder prop — DB එකෙන් ආව existing reminder object එක
+
 export default function ReminderEdit({ onClose, onSave, reminder }) {
   const [title,              setTitle]              = useState(reminder?.title              || "");
   const [date,               setDate]               = useState(reminder?.date               || "");
@@ -240,7 +241,7 @@ export default function ReminderEdit({ onClose, onSave, reminder }) {
           <button style={s.closeBtn} onClick={onClose}><CloseIcon /></button>
         </div>
 
-        {/* Body */}
+    
         <div style={s.body}>
 
           <div style={{ ...s.sectionLabel, ...s.mb20 }}>Basic Information</div>
@@ -266,7 +267,7 @@ export default function ReminderEdit({ onClose, onSave, reminder }) {
             </div>
           </div>
 
-          {/* Date & Time */}
+         
           <div style={{ ...s.grid2, ...s.mb20 }}>
             <div>
               <div style={s.fieldLabel}>Date <span style={s.required}>*</span></div>
@@ -290,7 +291,7 @@ export default function ReminderEdit({ onClose, onSave, reminder }) {
             <textarea value={notes} onChange={(e) => setNotes(e.target.value)} style={s.textarea} />
           </div>
 
-          {/* Notify Via */}
+          
           <div style={{ ...s.sectionLabel, ...s.mb20 }}>Notify Via</div>
           <div style={{ ...s.notifyGrid, ...s.mb24 }}>
 
@@ -314,7 +315,7 @@ export default function ReminderEdit({ onClose, onSave, reminder }) {
 
           </div>
 
-          {/* Preview */}
+          
           <div style={{ ...s.sectionLabel, ...s.mb20 }}>Preview</div>
           <div style={{ ...s.previewBox, ...s.mb24 }}>
             <div style={s.previewBar} />
@@ -328,7 +329,7 @@ export default function ReminderEdit({ onClose, onSave, reminder }) {
             <span style={s.previewLabel}>Live preview</span>
           </div>
 
-          {/* Footer */}
+         
           <div style={s.footer}>
             <div style={s.footerNote}>
               <InfoIcon />
