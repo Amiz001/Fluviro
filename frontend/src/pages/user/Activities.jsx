@@ -46,8 +46,6 @@ const ACTIVITIES = [
 export default function Activities() {
   return (
     <>
-      {" "}
-      <Sidebar />
       <div className="bg-white rounded-2xl p-6">
         <h3 className="text-base font-bold text-[#1C1C1C] mb-6">
           Activity Log

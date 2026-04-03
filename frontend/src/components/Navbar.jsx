@@ -24,7 +24,6 @@ export default function Navbar({ user, notifs, setNotifs, onToggle, onSearch, ac
           <Ico n="menu" size={20}/>
         </button>
 
-        {/* Search — icon is inline inside the input wrapper */}
         {active !== "dashboard" && (<div className="flex items-center gap-2 bg-[#E6EAFF]/70 border border-[#E6EAFF] rounded-xl px-3 h-9 w-56 focus-within:border-[#2695EB] focus-within:bg-white transition-colors">
           <Ico n="search" size={15} cls="text-gray-400 flex-shrink-0"/>
           <input

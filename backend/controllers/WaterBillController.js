@@ -8,9 +8,32 @@ export const calcBill = async (req, res) => {
     const userId = req.params.id;
     const { date, meterName } = req.body;
 
-    const inputDate = new Date(date);
-    const inputYear = inputDate.getFullYear();
-    const inputMonth = inputDate.getMonth();
+    // Parse the input date in local time to avoid timezone shifts (e.g., March becoming February).
+    let inputYear;
+    let inputMonth;
+
+    if (typeof date === "string") {
+      const monthOnlyMatch = date.match(/^(\d{4})-(\d{2})$/);
+      const fullDateMatch = date.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+
+      if (monthOnlyMatch) {
+        inputYear = Number(monthOnlyMatch[1]);
+        inputMonth = Number(monthOnlyMatch[2]) - 1;
+      } else if (fullDateMatch) {
+        inputYear = Number(fullDateMatch[1]);
+        inputMonth = Number(fullDateMatch[2]) - 1;
+      }
+    }
+
+    if (inputYear === undefined || inputMonth === undefined) {
+      const inputDate = new Date(date);
+      if (Number.isNaN(inputDate.getTime())) {
+        return res.status(400).json({ message: "Invalid date format" });
+      }
+
+      inputYear = inputDate.getFullYear();
+      inputMonth = inputDate.getMonth();
+    }
 
     const start = new Date(inputYear, inputMonth, 1, 0, 0, 0, 0);
     const end = new Date(inputYear, inputMonth + 1, 1, 0, 0, 0, 0);
@@ -19,6 +42,7 @@ export const calcBill = async (req, res) => {
     const monthlyBill = await WaterBill.findOne({
       userId: userId,
       month: inputMonth + 1,
+      year: inputYear,
       meterName: meterName,
     });
 
@@ -30,7 +54,13 @@ export const calcBill = async (req, res) => {
         userId: userId,
         meterName: meterName,
         timeStamp: { $gte: start, $lt: end },
-      });
+      }).sort({ timeStamp: 1 });
+
+      if (records.length < 2) {
+        return res.status(400).json({
+          message: "Not enough meter readings found for the selected month",
+        });
+      }
 
       const lastReading = records[records.length - 1].reading;
       const firstReading = records[0].reading;
@@ -45,12 +75,15 @@ export const calcBill = async (req, res) => {
         maxUnit: { $gte: waterUsage },
       });
 
+      if (!waterRate) {
+        return res.status(400).json({
+          message: "No water rate found for the calculated usage",
+        });
+      }
+
       const bill = waterRate.serviceCharge + waterUsage * waterRate.rate;
 
       console.log("\nWater Bill: " + bill);
-      res
-        .status(200)
-        .json({ waterBill: bill, message: "Water bill calculated..." });
 
       //Saving the calculated bill to the DB
       const newBill = new WaterBill({
@@ -66,7 +99,15 @@ export const calcBill = async (req, res) => {
       });
 
       await newBill.save();
-      res.status(200).json({ message: "New Bill added successfully" });
+
+      res.status(200).json({
+        waterBill: bill,
+        startingUnits: firstReading,
+        endingUnits: lastReading,
+        totalUnits: waterUsage,
+        serviceCharge: waterRate.serviceCharge,
+        message: "Water bill calculated successfully",
+      });
     } else {
       console.log("\nExisting bill returned...");
       res.status(200).json({ ExistingBill: monthlyBill }); //Returning the current existing bill in DB

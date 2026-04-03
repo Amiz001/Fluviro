@@ -9,6 +9,7 @@ import rateRouter from "./routes/WaterRateRoute.js";
 
 import meterRouter from "./routes/WaterMeterRoute.js";
 import usageRouter from "./routes/UsageLimitRoute.js";
+import userRouter from "./routes/UserRoute.js";
 
 import ActivityRoute from "./routes/ActivityRoute.js";
 import UserActivityRoute from "./routes/UserActivityRoute.js";
@@ -33,6 +34,7 @@ app.use("/api/rates", rateRouter);
 app.use("/api/users", userRoutes);
 app.use("/api/meters", meterRouter);
 app.use("/api/usage", usageRouter);
+app.use("/api/users", userRouter);
 
 app.use("/api/reminders", ReminderRoutes);
 app.use("/api/notifications", NotificationRoutes);
