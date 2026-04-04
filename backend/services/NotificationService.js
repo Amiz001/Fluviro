@@ -14,6 +14,17 @@ export const getUnreadCount = async (userId) => {
   return Notification.countDocuments({ userId: normalizedUserId, isRead: false });
 };
 
+
+export const createNotification = async (payload) => {
+  const notificationPayload = {
+    ...payload,
+    userId: normalizeUserId(payload.userId),
+    reminderId: payload.reminderId ? normalizeUserId(payload.reminderId) : null,
+  };
+
+  return Notification.create(notificationPayload);
+};
+
 export const markAsRead = async (id, userId) => {
   const normalizedUserId = normalizeUserId(userId);
   return Notification.findOneAndUpdate(

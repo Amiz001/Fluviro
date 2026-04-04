@@ -15,37 +15,27 @@ const CloseIcon = () => (
 );
 
 const CalendarIcon = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#64748b" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
     <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
     <line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" />
   </svg>
 );
 
-const GridCalIcon = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <rect x="3" y="4" width="18" height="18" rx="2" />
-    <line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" />
-    <line x1="8" y1="14" x2="8" y2="14" strokeWidth="3" strokeLinecap="round" />
-    <line x1="12" y1="14" x2="12" y2="14" strokeWidth="3" strokeLinecap="round" />
-    <line x1="16" y1="14" x2="16" y2="14" strokeWidth="3" strokeLinecap="round" />
-  </svg>
-);
-
 const ClockIcon = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" strokeWidth="2" strokeLinecap="round">
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#64748b" strokeWidth="2.2" strokeLinecap="round">
     <circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" />
   </svg>
 );
 
 const EmailIcon = () => (
-  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1d4ed8" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
     <path d="M4 4h16c1.1 0 2.9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
     <polyline points="22,6 12,13 2,6" />
   </svg>
 );
 
 const NotificationIcon = () => (
-  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1e40af" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
     <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
     <path d="M13.73 21a2 2 0 0 1-3.46 0" />
   </svg>
@@ -70,12 +60,11 @@ const SaveIcon = () => (
   </svg>
 );
 
-// A simple checkbox component
 const Checkbox = ({ checked, onChange }) => {
   return (
     <button
       onClick={(e) => {
-        e.stopPropagation(); // Don't let click go through
+        e.stopPropagation();
         onChange();
       }}
       style={{
@@ -92,29 +81,24 @@ const Checkbox = ({ checked, onChange }) => {
 };
 
 export default function ReminderAdd({ onClose, onSave, reminder }) {
-  // Check if we are editing an existing reminder or adding a new one
   const isEditing =!!reminder;
 
-  // Use state variables for all the form inputs
   const [title, setTitle] = useState(reminder?.title || "");
   const [date, setDate] = useState(reminder?.date || "");
   const [time, setTime] = useState(reminder?.time || "");
-  const [notes, setNotes] = useState(reminder?.desc || ""); // Changed 'desc' to 'notes' for consistency
+  const [notes, setNotes] = useState(reminder?.desc || "");
   const [notifyEmail, setNotifyEmail] = useState(!!reminder?.notifyEmail);
   const [notifyNotification, setNotifyNotification] = useState(!!reminder?.notifyNotification);
-  const [titleFocused, setTitleFocused] = useState(false); // To show focus style
+  const [titleFocused, setTitleFocused] = useState(false);
 
-  // What happens when the save button is clicked
   const handleSave = async () => {
-    // Check if important fields are empty
     if (!title.trim() ||!date ||!time) {
-      alert("Please fill in the required fields: Title, Date, and Time."); // Simple alert for missing data
+      alert("Please fill in the required fields: Title, Date, and Time.");
       return;
     }
 
-    // Put all the reminder info into an object
     const payload = {
-      title: title.trim(), // Remove extra spaces
+      title: title.trim(),
       date: date,
       time: time,
       notes: notes,
@@ -122,27 +106,23 @@ export default function ReminderAdd({ onClose, onSave, reminder }) {
       notifyNotification: notifyNotification
     };
 
-    // Call the onSave function given by the parent
     const result = await onSave?.(payload);
     if (result!== false) {
-      onClose?.(); // Close the modal if save was successful or didn't return false
+      onClose?.();
     }
   };
 
-  // This part handles preventing scrolling and closing with Escape key
   useEffect(() => {
     const prevOverflow = document.body.style.overflow;
     const prevPaddingRight = document.body.style.paddingRight;
 
-    // Calculate scrollbar width so content doesn't jump
     const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
 
-    document.body.style.overflow = "hidden"; // Stop background from scrolling
+    document.body.style.overflow = "hidden";
     if (scrollbarWidth > 0) {
-      document.body.style.paddingRight = `${scrollbarWidth}px`; // Add padding if there's a scrollbar
+      document.body.style.paddingRight = `${scrollbarWidth}px`;
     }
 
-    // Function to close modal on Escape key press
     const handleKeyDown = (e) => {
       if (e.key === "Escape") {
         onClose?.();
@@ -151,15 +131,13 @@ export default function ReminderAdd({ onClose, onSave, reminder }) {
 
     window.addEventListener("keydown", handleKeyDown);
 
-    // Clean up when the component goes away
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
-      document.body.style.overflow = prevOverflow; // Bring back original overflow
-      document.body.style.paddingRight = prevPaddingRight; // Bring back original padding
+      document.body.style.overflow = prevOverflow;
+      document.body.style.paddingRight = prevPaddingRight;
     };
-  }, [onClose]); // Only run if onClose changes
+  }, [onClose]);
 
-  // Styles object for inline styling
   const styles = {
     overlay: {
       position: "fixed", inset: 0, background: "rgba(15,23,42,0.45)",
@@ -228,6 +206,7 @@ export default function ReminderAdd({ onClose, onSave, reminder }) {
     }),
     notifyIcon: {
       width: 40, height: 40, borderRadius: 10,
+      border: "1px solid #bfdbfe",
       display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0,
     },
     notifyText: { flex: 1 },
@@ -241,7 +220,7 @@ export default function ReminderAdd({ onClose, onSave, reminder }) {
     previewContent: { flex: 1 },
     previewTitle: { fontSize: 15, fontWeight: 600, color: "#0f172a", margin: 0 },
     previewMeta: { display: "flex", gap: 12, marginTop: 5, flexWrap: "wrap" },
-    previewTag: (color) => ({ fontSize: 12, fontWeight: 600, color: color }), // Using 'color' prop directly
+    previewTag: (color) => ({ fontSize: 12, fontWeight: 600, color: color }),
     previewLabel: { fontSize: 13, color: "#94a3b8" },
     footer: {
       display: "flex", alignItems: "center", justifyContent: "space-between",
@@ -267,7 +246,6 @@ export default function ReminderAdd({ onClose, onSave, reminder }) {
     <div style={styles.overlay} onClick={onClose}>
       <div style={styles.modal} onClick={(e) => e.stopPropagation()}>
 
-       // Header section with title and close button
         <div style={styles.header}>
           <div style={styles.headerLeft}>
             <div style={styles.iconBox}><BellIcon /></div>
@@ -275,8 +253,8 @@ export default function ReminderAdd({ onClose, onSave, reminder }) {
               <h2 style={styles.headerTitle}>{isEditing? "Edit reminder" : "Add new reminder"}</h2>
               <p style={styles.headerSub}>
                 {isEditing
-                 ? "Change your reminder details." // Simpler text for a student
-                  : "Time to set a new alert!"} {/* Simpler text for a student */}
+                 ? "Change your reminder details."
+                  : "Time to set a new alert!"}
               </p>
             </div>
           </div>
@@ -285,9 +263,8 @@ export default function ReminderAdd({ onClose, onSave, reminder }) {
 
         <div style={styles.body}>
 
-          <div style={{...styles.sectionLabel,...styles.mb20 }}>Basic Info</div> {/* Simpler label */}
+          <div style={{...styles.sectionLabel,...styles.mb20 }}>Basic Info</div>
 
-          // Title input
           <div style={styles.mb20}>
             <div style={styles.fieldLabel}>Reminder Title <span style={styles.required}>*</span></div>
             <div style={{ position: "relative" }}>
@@ -298,7 +275,6 @@ export default function ReminderAdd({ onClose, onSave, reminder }) {
                 onBlur={() => setTitleFocused(false)}
                 style={{...styles.input,...(titleFocused? styles.inputFocused : {}), paddingRight: 44 }}
               />
-              {/* This icon is kinda stuck here, not really needed but was in original */}
               <div style={{ position: "absolute", right: 14, top: "50%", transform: "translateY(-50%)" }}>
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
                   stroke={titleFocused? "#3b82f6" : "#d1d5db"} strokeWidth="2">
@@ -309,68 +285,60 @@ export default function ReminderAdd({ onClose, onSave, reminder }) {
             </div>
           </div>
 
-        //date and time inputs
           <div style={{...styles.grid2,...styles.mb20 }}>
             <div>
               <div style={styles.fieldLabel}>Date <span style={styles.required}>*</span></div>
               <div style={styles.inputWithIcon}>
-                <input type="date" value={date} onChange={(e) => setDate(e.target.value)} style={styles.inputPlain} />
-                {/* Two calendar icons, probably a copy-paste mistake */}
-                <GridCalIcon /><CalendarIcon />
+                <input className="reminder-native-hide" type="date" value={date} onChange={(e) => setDate(e.target.value)} style={styles.inputPlain} />
+                <CalendarIcon />
               </div>
             </div>
             <div>
               <div style={styles.fieldLabel}>Time <span style={styles.required}>*</span></div>
               <div style={styles.inputWithIcon}>
-                <input type="time" value={time} onChange={(e) => setTime(e.target.value)} style={styles.inputPlain} />
-                {/* Two clock icons, also a copy-paste mistake */}
-                <ClockIcon /><ClockIcon />
+                <input className="reminder-native-hide" type="time" value={time} onChange={(e) => setTime(e.target.value)} style={styles.inputPlain} />
+                <ClockIcon />
               </div>
             </div>
           </div>
 
-         // Notes input
           <div style={styles.mb24}>
             <div style={styles.fieldLabel}>Notes <span style={styles.optional}>(optional)</span></div>
             <textarea value={notes} onChange={(e) => setNotes(e.target.value)} style={styles.textarea} />
           </div>
 
-          // Notify Via section
-          <div style={{...styles.sectionLabel,...styles.mb20 }}>How to Notify</div> {/* Simpler label */}
+          <div style={{...styles.sectionLabel,...styles.mb20 }}>How to Notify</div>
           <div style={{...styles.notifyGrid,...styles.mb24 }}>
 
-            // Email notification option
             <div style={styles.notifyCard(notifyEmail)} onClick={() => setNotifyEmail(!notifyEmail)}>
-              <div style={{...styles.notifyIcon, background: "#eff6ff" }}><EmailIcon /></div>
+              <div style={{...styles.notifyIcon, background: "#dbeafe" }}><EmailIcon /></div>
               <div style={styles.notifyText}>
                 <p style={styles.notifyTitle}>Email</p>
-                <p style={styles.notifySub}>Get an email before it's due.</p> {/* Simpler text */}
+                <p style={styles.notifySub}>Get an email before it's due.</p>
               </div>
               <Checkbox checked={notifyEmail} onChange={() => setNotifyEmail(!notifyEmail)} />
             </div>
 
-            // Notification card
             <div style={styles.notifyCard(notifyNotification)} onClick={() => setNotifyNotification(!notifyNotification)}>
-              <div style={{...styles.notifyIcon, background: "#eff6ff" }}><NotificationIcon /></div>
+              <div style={{...styles.notifyIcon, background: "#dbeafe" }}><NotificationIcon /></div>
               <div style={styles.notifyText}>
                 <p style={styles.notifyTitle}>Notification</p>
-                <p style={styles.notifySub}>See it in the app.</p> {/* Simpler text */}
+                <p style={styles.notifySub}>See it in the app.</p>
               </div>
               <Checkbox checked={notifyNotification} onChange={() => setNotifyNotification(!notifyNotification)} />
             </div>
 
           </div>
 
-        //footer section
           <div style={styles.footer}>
             <div style={styles.footerNote}>
               <InfoIcon />
-              <span>Stuff with <span style={styles.required}>*</span> needs to be filled.</span> {/* Simpler text */}
+              <span>Stuff with <span style={styles.required}>*</span> needs to be filled.</span>
             </div>
             <div style={styles.btnGroup}>
               <button style={styles.cancelBtn} onClick={onClose}>Cancel</button>
               <button style={styles.saveBtn} onClick={handleSave}>
-                <SaveIcon /> {isEditing? "Update It" : "Save It"} {/* Simpler button text */}
+                <SaveIcon /> {isEditing? "Update It" : "Save It"}
               </button>
             </div>
           </div>

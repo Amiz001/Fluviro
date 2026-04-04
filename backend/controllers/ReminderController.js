@@ -22,6 +22,7 @@ const parseBooleanFlag = (value) => {
   return false;
 };
 
+//Create a new reminder
 export const createReminder = async (req, res) => {
   try {
     const {
@@ -120,6 +121,7 @@ export const createReminder = async (req, res) => {
   }
 };
 
+//get all reminders 
 export const getAllReminders = async (req, res) => {
   try {
     const { userId } = req.query;
@@ -138,26 +140,7 @@ export const getAllReminders = async (req, res) => {
   }
 };
 
-export const getCurrentWeather = async (req, res) => {
-  try {
-    const { userId } = req.query;
-
-    if (!userId) {
-      return res.status(400).json({ message: "userId is required" });
-    }
-
-    if (!mongoose.Types.ObjectId.isValid(userId)) {
-      return res.status(400).json({ message: "Invalid userId" });
-    }
-
-    const payload = await getCurrentWeatherForUser(userId);
-    return res.status(200).json(payload);
-  } catch (error) {
-    console.error("Error in getCurrentWeather:", error);
-    return res.status(500).json({ message: "Server error" });
-  }
-};
-
+//Get a reminder by ID
 export const getReminderById = async (req, res) => {
   try {
     const { id } = req.params;
@@ -179,6 +162,7 @@ export const getReminderById = async (req, res) => {
   }
 };
 
+//Update a reminder
 export const updateReminder = async (req, res) => {
   try {
     const { id } = req.params;
@@ -255,6 +239,7 @@ export const updateReminder = async (req, res) => {
   }
 };
 
+//Delete a reminder
 export const deleteReminder = async (req, res) => {
   try {
     const { id } = req.params;
@@ -275,5 +260,26 @@ export const deleteReminder = async (req, res) => {
   } catch (error) {
     console.error("Error in deleteReminder:", error);
     res.status(500).json({ message: "Server error" });
+  }
+};
+
+//get current weather for user's location
+export const getCurrentWeather = async (req, res) => {
+  try {
+    const { userId } = req.query;
+
+    if (!userId) {
+      return res.status(400).json({ message: "userId is required" });
+    }
+
+    if (!mongoose.Types.ObjectId.isValid(userId)) {
+      return res.status(400).json({ message: "Invalid userId" });
+    }
+
+    const payload = await getCurrentWeatherForUser(userId);
+    return res.status(200).json(payload);
+  } catch (error) {
+    console.error("Error in getCurrentWeather:", error);
+    return res.status(500).json({ message: "Server error" });
   }
 };

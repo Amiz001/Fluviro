@@ -13,33 +13,24 @@ const CloseIcon = () => (
   </svg>
 );
 const CalendarIcon = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#64748b" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
     <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
     <line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" />
   </svg>
 );
-const GridCalIcon = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <rect x="3" y="4" width="18" height="18" rx="2" />
-    <line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" />
-    <line x1="8" y1="14" x2="8" y2="14" strokeWidth="3" strokeLinecap="round" />
-    <line x1="12" y1="14" x2="12" y2="14" strokeWidth="3" strokeLinecap="round" />
-    <line x1="16" y1="14" x2="16" y2="14" strokeWidth="3" strokeLinecap="round" />
-  </svg>
-);
 const ClockIcon = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" strokeWidth="2" strokeLinecap="round">
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#64748b" strokeWidth="2.2" strokeLinecap="round">
     <circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" />
   </svg>
 );
 const EmailIcon = () => (
-  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1d4ed8" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
     <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
     <polyline points="22,6 12,13 2,6" />
   </svg>
 );
 const NotificationIcon = () => (
-  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1e40af" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
     <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
     <path d="M13.73 21a2 2 0 0 1-3.46 0" />
   </svg>
@@ -190,6 +181,7 @@ export default function ReminderEdit({ onClose, onSave, reminder }) {
     }),
     notifyIcon: {
       width: 40, height: 40, borderRadius: 10,
+      border: "1px solid #bfdbfe",
       display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0,
     },
     notifyText:  { flex: 1 },
@@ -272,15 +264,15 @@ export default function ReminderEdit({ onClose, onSave, reminder }) {
             <div>
               <div style={s.fieldLabel}>Date <span style={s.required}>*</span></div>
               <div style={s.inputWithIcon}>
-                <input type="date" value={date} onChange={(e) => setDate(e.target.value)} style={s.inputPlain} />
-                <GridCalIcon /><CalendarIcon />
+                <input className="reminder-native-hide" type="date" value={date} onChange={(e) => setDate(e.target.value)} style={s.inputPlain} />
+                <CalendarIcon />
               </div>
             </div>
             <div>
               <div style={s.fieldLabel}>Time <span style={s.required}>*</span></div>
               <div style={s.inputWithIcon}>
-                <input type="time" value={time} onChange={(e) => setTime(e.target.value)} style={s.inputPlain} />
-                <ClockIcon /><ClockIcon />
+                <input className="reminder-native-hide" type="time" value={time} onChange={(e) => setTime(e.target.value)} style={s.inputPlain} />
+                <ClockIcon />
               </div>
             </div>
           </div>
@@ -296,7 +288,7 @@ export default function ReminderEdit({ onClose, onSave, reminder }) {
           <div style={{ ...s.notifyGrid, ...s.mb24 }}>
 
             <div style={s.notifyCard(notifyEmail)} onClick={() => setNotifyEmail(!notifyEmail)}>
-              <div style={{ ...s.notifyIcon, background: "#eff6ff" }}><EmailIcon /></div>
+              <div style={{ ...s.notifyIcon, background: "#dbeafe" }}><EmailIcon /></div>
               <div style={s.notifyText}>
                 <p style={s.notifyTitle}>Email</p>
                 <p style={s.notifySub}>Sent before due time</p>
@@ -305,7 +297,7 @@ export default function ReminderEdit({ onClose, onSave, reminder }) {
             </div>
 
             <div style={s.notifyCard(notifyNotification)} onClick={() => setNotifyNotification(!notifyNotification)}>
-              <div style={{ ...s.notifyIcon, background: "#eff6ff" }}><NotificationIcon /></div>
+              <div style={{ ...s.notifyIcon, background: "#dbeafe" }}><NotificationIcon /></div>
               <div style={s.notifyText}>
                 <p style={s.notifyTitle}>Notification</p>
                 <p style={s.notifySub}>Standard app notification</p>

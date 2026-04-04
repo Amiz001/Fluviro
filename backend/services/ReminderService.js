@@ -5,8 +5,10 @@ import Notification from "../models/Notification.js";
 import WaterMeter from "../models/WaterMeter.js";
 import User from "../models/User.js";
 import { sendMail } from "./Email.js";
+import * as notificationService from "./NotificationService.js";
 
 const TIMEZONE = "Asia/Colombo";
+
 
 const isEnabledFlag = (value) => {
   if (typeof value === "boolean") return value;
@@ -18,6 +20,7 @@ const isEnabledFlag = (value) => {
   return false;
 };
 
+//fetch weather data
 const fetchForecast = async (location) => {
   const API_KEY = process.env.OPENWEATHER_API_KEY;
   const BASE_URL = process.env.WEATHER_API_BASE_URL;
@@ -35,6 +38,7 @@ const fetchForecast = async (location) => {
   return res.data.list;
 };
 
+//fetch current weather data
 const fetchCurrentWeather = async (location) => {
   const API_KEY = process.env.OPENWEATHER_API_KEY;
   const BASE_URL = process.env.WEATHER_API_BASE_URL;
@@ -61,20 +65,6 @@ const resolveReminderLocation = async (userId) => {
       lon: meter.location.lon,
       locationName: meter.location.locationName || null,
       meterName: meter.meterName || null,
-    };
-  }
-
-  const reminder = await Reminder.findOne({ userId })
-    .sort({ _id: -1 })
-    .select("location meterName")
-    .lean();
-
-  if (reminder?.location?.lat != null && reminder?.location?.lon != null) {
-    return {
-      lat: reminder.location.lat,
-      lon: reminder.location.lon,
-      locationName: reminder.location.locationName || null,
-      meterName: reminder.meterName || null,
     };
   }
 
@@ -271,17 +261,14 @@ export const startReminderScheduler = () => {
         const weather = await checkRain({ lat, lon }, scheduledDateTime);
 
         const locationLabel = locationName || `${lat}, ${lon}`;
-        const prefix = meterName
-          ? `[${meterName} - ${locationLabel}]`
-          : `[${locationLabel}]`;
 
-        await Notification.create({
+        await notificationService.createNotification({
           userId: reminder.userId,
           reminderId: reminder._id,
           title: reminder.title,
           message: weather.rain
-            ? `${prefix} Rain expected within 12 hours! (${weather.probability}%)`
-            : `${prefix} ${reminderMessage}`,
+            ? `Rain expected within 12 hours! (${weather.probability}%)`
+            : `${reminderMessage}`,
           type: weather.rain ? "rain" : "reminder",
           scheduledTime: reminderTime,
           day: todayName,
