@@ -1,0 +1,16 @@
+import multer from "multer";
+import { CloudinaryStorage } from "multer-storage-cloudinary";
+import cloudinary from "../config/cloudinary.js";
+
+const storage = new CloudinaryStorage({
+  cloudinary: cloudinary,
+  params: (req, file) => ({
+    folder: "user_profiles",
+    allowed_formats: ["jpg", "png", "jpeg"],
+    public_id: `${file.fieldname}-${Date.now()}`, 
+  }),
+});
+
+const upload = multer({ storage });
+
+export default upload;

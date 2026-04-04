@@ -14,7 +14,30 @@ export const getAllUserActivities = async (req, res) => {
       .lean();
 
     if (userActivities.length === 0) {
-      return res.status(404).json({
+      return res.status(200).json({
+        message: "No user activities found",
+      });
+    }
+
+    res.status(200).json(userActivities);
+  } catch (error) {
+    console.error("Error while getting user activities:", error);
+    res.status(500).json({ message: error.message });
+  }
+};
+
+export const getAllUserActivitiesById = async (req, res) => {
+  try {
+
+    const { id } = req.params;
+
+    const userActivities = await UserActivity.find({userId: id})
+      .populate("activityId")
+      .sort({ createdAt: -1 })
+      .lean()
+      
+    if (userActivities.length === 0) {
+      return res.status(200).json({
         message: "No user activities found",
       });
     }
@@ -39,6 +62,8 @@ export const createUserActivity = async (req, res) => {
       uses_detergent,
       date,
     } = req.body;
+
+    console.log(userId)
 
     let water_used;
     let method;
