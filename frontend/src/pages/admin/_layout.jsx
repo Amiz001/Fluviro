@@ -182,7 +182,7 @@ export default function DashboardLayout() {
           collapsed={collapsed}
         />
 
-        <div className="flex-1 flex flex-col overflow-hidden bg-[#E6EAFF]">
+        <div className="flex-1 flex flex-col overflow-hidden bg-[#F1F2FC]">
           <Navbar
             user={user}
             active={active}

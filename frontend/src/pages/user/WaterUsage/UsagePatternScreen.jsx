@@ -577,13 +577,13 @@ export default function UsagePatternScreen() {
   }, [dailyUsageLimit, showLimitEditor]);
 
   return (
-    <div className="min-h-screen bg-[#F1F2FC] px-10 py-20 font-sans">
+    <div className="min-h-screen bg-[#F1F2FC] font-sans px-10 py-6">
       {/* Page Header */}
       <div className="mb-8">
         <p className="text-xs font-semibold tracking-widest text-[#2695EB] uppercase mb-1">
           Analytical Overview
         </p>
-        <h1 className="text-5xl font-semibold text-[#1C1C1C] tracking-tight leading-tight">
+        <h1 className="text-[22px] font-bold text-[#1C1C1C] tracking-tight leading-tight">
           Usage Patterns
         </h1>
         <p className="text-sm text-[#1C1C1C] opacity-50 mt-2 max-w-lg leading-relaxed">

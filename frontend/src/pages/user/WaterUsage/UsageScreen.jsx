@@ -402,7 +402,7 @@ const UsageScreen = () => {
   const fetchMonthlyUsage = async () => {
     try {
       const meterName = selectedMeter?.meterName || selectedMeter?.name;
-     
+
       if (!isUserReady || !meterName) {
         return;
       }
@@ -410,7 +410,12 @@ const UsageScreen = () => {
       const month = now.getMonth() + 1;
       const year = now.getFullYear();
 
-      console.log("Fetching monthly usage for:", { userId, meterName, month, year });
+      console.log("Fetching monthly usage for:", {
+        userId,
+        meterName,
+        month,
+        year,
+      });
       const response = await userAPI.getMonthlyUsage(
         userId,
         meterName,
@@ -422,7 +427,6 @@ const UsageScreen = () => {
       const usageData = response?.data || {};
       const resolvedMonth = Number(usageData.month || month);
       const resolvedYear = Number(usageData.year || year);
-
 
       setMonthlyUsage(usageData.usage || 0);
       setMonthlyUsageMonth(
@@ -485,14 +489,14 @@ const UsageScreen = () => {
   ]);
 
   return (
-    <div className="min-h-screen bg-[#F1F2FC] px-10 py-20">
+    <div className="min-h-screen bg-[#F1F2FC] px-10 py-6">
       {/* Header */}
       <div className="flex items-center justify-between mb-7">
         <div>
           <p className="text-xs font-semibold tracking-widest text-[#2695EB] uppercase mb-1">
             Usage details
           </p>
-          <h1 className="text-5xl font-semibold text-[#1C1C1C] tracking-tight leading-tight">
+          <h1 className="text-[22px]  font-bold text-[#1C1C1C] tracking-tight leading-tight">
             Water Usage
           </h1>
           <p className="text-sm text-[#1C1C1C] opacity-50 mt-2 max-w-lg leading-relaxed">
@@ -745,7 +749,7 @@ const UsageScreen = () => {
                 className={`px-3 py-2 rounded-xl text-sm font-medium border transition-colors ${
                   selectedWeek === weekNumber
                     ? "bg-[#00377F] text-white border-[#00377F]"
-                    : "bg-[#F0EBE8] text-[#1C1C1C] border-[#F0EBE8] hover:scale-103 hover:border-[#E6FAFF] hover:bg-[#F1F2FC] transition-transform duration-500"
+                    : "bg-gray-100 text-[#1C1C1C] border-[#F0EBE8] hover:scale-103 hover:border-[#E6FAFF] hover:bg-[#F1F2FC] transition-transform duration-500"
                 }`}
               >
                 Week {weekNumber}
@@ -809,7 +813,7 @@ const UsageScreen = () => {
                   <tr
                     key={r._id || i}
                     className={`border-t border-[#E6FAFF] hover:bg-[#E6FAFF] transition-colors duration-150 ${
-                      i % 2 === 0 ? "bg-white" : "bg-[#F0EBE8]"
+                      i % 2 === 0 ? "bg-white" : "bg-gray-100"
                     }`}
                   >
                     <td className="px-6 py-4 text-[#1C1C1C] font-medium whitespace-nowrap">
@@ -973,7 +977,7 @@ const UsageScreen = () => {
 
       {showModal && (
         <div
-          className="fixed inset-0 z-50 flex items-start justify-center pt-40 bg-[#1C1C1C]/85"
+          className="fixed inset-0 z-50 flex items-start justify-center pt-40 bg-[#1C1C1C]/40"
           onClick={(e) => e.target === e.currentTarget && setShowModal(false)}
         >
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-xl mx-4 overflow-hidden">
@@ -1013,7 +1017,7 @@ const UsageScreen = () => {
                     })
                   }
                   required
-                  className="w-full border border-[#E6FAFF] rounded-xl px-4 py-2.5 text-[#1C1C1C] text-sm focus:outline-none focus:border-[#2695EB] focus:ring-2 focus:ring-[#E6FAFF] transition bg-[#F0EBE8]"
+                  className="w-full border border-[#E6FAFF] rounded-xl px-4 py-2.5 text-[#1C1C1C] text-sm focus:outline-none focus:border-[#2695EB] focus:ring-2 focus:ring-[#E6FAFF] transition bg-gray-100"
                 >
                   <option value="">Select meter</option>
                   {waterMeters.map((meter) => (
@@ -1041,7 +1045,7 @@ const UsageScreen = () => {
                     setForm({ ...form, reading: e.target.value })
                   }
                   required
-                  className="w-full border border-[#E6FAFF] rounded-xl px-4 py-2.5 text-[#1C1C1C] text-sm focus:outline-none focus:border-[#2695EB] focus:ring-2 focus:ring-[#E6FAFF] transition bg-[#F0EBE8]"
+                  className="w-full border border-[#E6FAFF] rounded-xl px-4 py-2.5 text-[#1C1C1C] text-sm focus:outline-none focus:border-[#2695EB] focus:ring-2 focus:ring-[#E6FAFF] transition bg-gray-100"
                 />
                 <p className="text-xs text-[#2695EB] mt-1 opacity-70">
                   {lastReadingForActiveMeter
@@ -1060,7 +1064,7 @@ const UsageScreen = () => {
                     value={form.date}
                     onChange={(e) => setForm({ ...form, date: e.target.value })}
                     required
-                    className="w-full border border-[#E6FAFF] rounded-xl px-4 py-2.5 text-[#1C1C1C] text-sm focus:outline-none focus:border-[#2695EB] focus:ring-2 focus:ring-[#E6FAFF] transition bg-[#F0EBE8]"
+                    className="w-full border border-[#E6FAFF] rounded-xl px-4 py-2.5 text-[#1C1C1C] text-sm focus:outline-none focus:border-[#2695EB] focus:ring-2 focus:ring-[#E6FAFF] transition bg-gray-100"
                   />
                 </div>
 
@@ -1073,7 +1077,7 @@ const UsageScreen = () => {
                     value={form.time}
                     onChange={(e) => setForm({ ...form, time: e.target.value })}
                     required
-                    className="w-full border border-[#E6FAFF] rounded-xl px-4 py-2.5 text-[#1C1C1C] text-sm focus:outline-none focus:border-[#2695EB] focus:ring-2 focus:ring-[#E6FAFF] transition bg-[#F0EBE8]"
+                    className="w-full border border-[#E6FAFF] rounded-xl px-4 py-2.5 text-[#1C1C1C] text-sm focus:outline-none focus:border-[#2695EB] focus:ring-2 focus:ring-[#E6FAFF] transition bg-gray-100"
                   />
                 </div>
               </div>

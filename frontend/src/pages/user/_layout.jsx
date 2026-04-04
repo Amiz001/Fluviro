@@ -1,11 +1,11 @@
 import { useState, useCallback } from "react";
-import { useAuth } from '../../hooks/useAuth.js'
+import { useAuth } from "../../hooks/useAuth.js";
 import { useNavigate, useLocation } from "react-router-dom";
 
-import Activities from './Activities.jsx'
-import Dashboard from './Dashboard.jsx'
-import Reminders from './Reminders.jsx'
-import Reports from './Reports.jsx'
+import Activities from "./Activities.jsx";
+import Dashboard from "./Dashboard.jsx";
+import Reminders from "./Reminders.jsx";
+import Reports from "./Reports.jsx";
 
 //Water usage imports
 import UsageScreen from "./WaterUsage/UsageScreen.jsx";
@@ -13,12 +13,12 @@ import UsagePatternScreen from "./WaterUsage/UsagePatternScreen.jsx";
 import BillCalculationScreen from "./WaterUsage/BillCalculationScreen.jsx";
 import AllReadingsScreen from "./WaterUsage/AllReadingsScreen.jsx";
 
-import { Ico } from '../../components/Icons.jsx'
+import { Ico } from "../../components/Icons.jsx";
 
-import Sidebar from '../../components/Sidebar.jsx'
-import Navbar from '../../components/Navbar.jsx'
-import Toast from '../../components/Toast.jsx'
-import LogoutModal from '../../components/LogoutModal.jsx'
+import Sidebar from "../../components/Sidebar.jsx";
+import Navbar from "../../components/Navbar.jsx";
+import Toast from "../../components/Toast.jsx";
+import LogoutModal from "../../components/LogoutModal.jsx";
 
 const GlobalStyle = () => (
   <style>{`
@@ -43,16 +43,36 @@ const GlobalStyle = () => (
 );
 
 const PAGE_META = {
-  dashboard:  {title:"Dashboard",       sub:"Plan, prioritize, and accomplish your tasks with ease."},
-  usage:      {title:"Usage Analytics", sub:"Zone-by-zone water consumption breakdown."},
-  "all-readings":   {title:"All Readings",     sub:"View and manage recorded water meter readings."},
-  "usage-pattern":  {title:"Usage Pattern",    sub:"Analyze hourly and daily usage trends."},
-  "bill-calculation": {title:"Bill Calculation", sub:"Calculate monthly water bills using configured rates."},
-  activities: {title:"Activities",      sub:"Team actions and system events log."},
-  reminders:  {title:"Reminders",       sub:"Stay ahead of maintenance and audits."},
-  reports:    {title:"Reports",         sub:"Download and review historical data."},
+  dashboard: {
+    title: "Dashboard",
+    sub: "Plan, prioritize, and accomplish your tasks with ease.",
+  },
+  usage: {
+    title: "Usage Analytics",
+    sub: "Zone-by-zone water consumption breakdown.",
+  },
+  "all-readings": {
+    title: "All Readings",
+    sub: "View and manage recorded water meter readings.",
+  },
+  "usage-pattern": {
+    title: "Usage Pattern",
+    sub: "Analyze hourly and daily usage trends.",
+  },
+  "bill-calculation": {
+    title: "Bill Calculation",
+    sub: "Calculate monthly water bills using configured rates.",
+  },
+  activities: {
+    title: "Activities",
+    sub: "Team actions and system events log.",
+  },
+  reminders: {
+    title: "Reminders",
+    sub: "Stay ahead of maintenance and audits.",
+  },
+  reports: { title: "Reports", sub: "Download and review historical data." },
 };
-
 
 const PAGE_COMPS = {
   dashboard: Dashboard,
@@ -100,7 +120,7 @@ const NOTIFS_INIT = [
   },
 ];
 
-// Skeleton loader 
+// Skeleton loader
 const Skel = () => (
   <div className="rounded-2xl bg-white p-6 space-y-3">
     {[85, 55, 70].map((w, i) => (
@@ -127,30 +147,54 @@ export default function DashboardLayout() {
 
   const Comp = PAGE_COMPS[active] ?? Dashboard;
   const pageMeta = PAGE_META[active] ?? PAGE_META.dashboard;
-  const {title,sub} = PAGE_META[active];
+  const { title, sub } = PAGE_META[active];
 
   const onNav = (id) => navigate(`/user/${id}`);
-  const doLogout = ()=>{ setLogoutModal(false); logout(); setToast("Logged out successfully"); };
-   
+  const doLogout = () => {
+    setLogoutModal(false);
+    logout();
+    setToast("Logged out successfully");
+  };
+
   return (
     <>
-      <GlobalStyle/>
+      <GlobalStyle />
       <div className="flex h-screen overflow-hidden">
-        <Sidebar active={active} onNav={onNav} onLogout={()=>setLogoutModal(true)} collapsed={collapsed}/>
+        <Sidebar
+          active={active}
+          onNav={onNav}
+          onLogout={() => setLogoutModal(true)}
+          collapsed={collapsed}
+        />
 
-        <div className="flex-1 flex flex-col overflow-hidden bg-[#E6EAFF]">
-          <Navbar user={user} notifs={notifs} setNotifs={setNotifs} onToggle={()=>setCollapsed(p=>!p)} onSearch={q=>console.log(q)}/>
+        <div className="flex-1 flex flex-col overflow-hidden bg-[#F1F2FC]">
+          <Navbar
+            user={user}
+            notifs={notifs}
+            setNotifs={setNotifs}
+            onToggle={() => setCollapsed((p) => !p)}
+            onSearch={(q) => console.log(q)}
+          />
 
-          <main className="flex-1 overflow-y-auto p-7">
-            <div className="flex items-start justify-between mb-6">
-              <div>
-                <h1 className="text-[22px] font-extrabold text-[#1C1C1C] tracking-tight">{title}</h1>
-                <p className="text-sm text-gray-400 mt-0.5">{sub}</p>
-              </div>
-              {active==="dashboard"&&(
+          <main className="flex-1 overflow-y-auto">
+            <div className="flex items-start justify-between">
+              {!(
+                active === "all-readings" ||
+                active === "usage" ||
+                active === "usage-pattern" ||
+                active === "bill-calculation"
+              ) && (
+                <div>
+                  <h1 className="text-[22px] font-extrabold text-[#1C1C1C] tracking-tight">
+                    {title}
+                  </h1>
+                  <p className="text-sm text-gray-400 mt-0.5">{sub}</p>
+                </div>
+              )}
+              {active === "dashboard" && (
                 <div className="flex gap-3">
                   <button className="flex items-center gap-2 text-sm font-semibold text-white bg-[#00377F] hover:bg-[#2695EB] transition-colors px-5 py-2.5 rounded-xl">
-                    <Ico n="plus" size={15}/> Add Project
+                    <Ico n="plus" size={15} /> Add Project
                   </button>
                   <button className="text-sm font-semibold text-[#1C1C1C] border border-gray-200 bg-white px-5 py-2.5 rounded-xl hover:border-[#2695EB] hover:text-[#2695EB] transition-colors">
                     Import Data
@@ -160,16 +204,27 @@ export default function DashboardLayout() {
             </div>
 
             {loading ? (
-              <div className="grid grid-cols-4 gap-4">{[1,2,3,4].map(i=><Skel key={i}/>)}</div>
+              <div className="grid grid-cols-4 gap-4">
+                {[1, 2, 3, 4].map((i) => (
+                  <Skel key={i} />
+                ))}
+              </div>
             ) : (
-              <div className="page-in"><Comp/></div>
+              <div className="page-in">
+                <Comp />
+              </div>
             )}
           </main>
         </div>
       </div>
 
-      {logoutModal&&<LogoutModal onConfirm={doLogout} onCancel={()=>setLogoutModal(false)}/>}
-      {toast&&<Toast msg={toast} onDone={()=>setToast(null)}/>}
+      {logoutModal && (
+        <LogoutModal
+          onConfirm={doLogout}
+          onCancel={() => setLogoutModal(false)}
+        />
+      )}
+      {toast && <Toast msg={toast} onDone={() => setToast(null)} />}
     </>
   );
 }

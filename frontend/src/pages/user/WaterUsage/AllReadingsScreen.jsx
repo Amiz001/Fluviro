@@ -184,14 +184,14 @@ const AllReadingsScreen = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#F1F2FC] px-10 py-20">
+    <div className="min-h-screen bg-[#F1F2FC] px-10 py-6">
       {/*Page header */}
       <div className="flex items-center justify-between mb-7 gap-4 flex-wrap">
         <div>
           <p className="text-xs font-semibold tracking-widest text-[#2695EB] uppercase mb-1">
             Usage details
           </p>
-          <h1 className="text-5xl font-semibold text-[#1C1C1C] tracking-tight leading-tight">
+          <h1 className="text-[22px] font-bold text-[#1C1C1C] tracking-tight leading-tight">
             All Meter Readings
           </h1>
           <p className="text-sm text-[#1C1C1C] opacity-60 mt-2">
