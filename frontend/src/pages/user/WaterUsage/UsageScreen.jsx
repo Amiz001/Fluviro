@@ -493,16 +493,11 @@ const UsageScreen = () => {
       {/* Header */}
       <div className="flex items-center justify-between mb-7">
         <div>
-          <p className="text-xs font-semibold tracking-widest text-[#2695EB] uppercase mb-1">
-            Usage details
-          </p>
           <h1 className="text-[22px]  font-bold text-[#1C1C1C] tracking-tight leading-tight">
             Water Usage
           </h1>
           <p className="text-sm text-[#1C1C1C] opacity-50 mt-2 max-w-lg leading-relaxed">
-            A meticulous record of hydrological activity. This ledger visualises
-            temporal consumption gradients, allowing for precise identification
-            of volumetric trends and conservation opportunities.
+            A meticulous record of hydrological activity. 
           </p>
         </div>
 
@@ -931,7 +926,7 @@ const UsageScreen = () => {
                   }
                   placeholder="e.g. Main Line Meter"
                   required
-                  className="w-full border border-[#E6FAFF] rounded-xl px-4 py-2.5 text-[#1C1C1C] text-sm focus:outline-none focus:border-[#2695EB] focus:ring-2 focus:ring-[#E6FAFF] transition bg-[#F0EBE8]"
+                  className="w-full border border-[#E6FAFF] rounded-xl px-4 py-2.5 text-[#1C1C1C] text-sm focus:outline-none focus:border-[#2695EB] focus:ring-2 focus:ring-[#E6FAFF] transition bg-gray-100"
                 />
               </div>
 
@@ -950,7 +945,7 @@ const UsageScreen = () => {
                   }
                   placeholder="e.g. Colombo 05"
                   required
-                  className="w-full border border-[#E6FAFF] rounded-xl px-4 py-2.5 text-[#1C1C1C] text-sm focus:outline-none focus:border-[#2695EB] focus:ring-2 focus:ring-[#E6FAFF] transition bg-[#F0EBE8]"
+                  className="w-full border border-[#E6FAFF] rounded-xl px-4 py-2.5 text-[#1C1C1C] text-sm focus:outline-none focus:border-[#2695EB] focus:ring-2 focus:ring-[#E6FAFF] transition bg-gray-100"
                 />
               </div>
 

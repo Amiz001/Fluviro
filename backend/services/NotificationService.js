@@ -1,64 +1,53 @@
+import mongoose from "mongoose";
 import Notification from "../models/Notification.js";
 
-// Create notification
-export const createNotification = async ({
-  userId,
-  title,
-  message,
-  type = "system",
-  link = null,
-  reminderId = null,
-  day = null,
-  scheduledTime = null,
-}) => {
-  return await Notification.create({
-    userId,
-    title,
-    message,
-    type,
-    reminderId,
-    day,
-    scheduledTime,
-    link,
-  });
+const normalizeUserId = (userId) => {
+  if (!userId) return userId;
+  if (mongoose.Types.ObjectId.isValid(userId)) {
+    return new mongoose.Types.ObjectId(userId);
+  }
+  return userId;
 };
 
-// Get all notifications for a user
-export const getUserNotifications = async (userId) => {
-  return await Notification.find({ userId }).sort({ createdAt: -1 });
-};
-
-// Get unread notifications count
 export const getUnreadCount = async (userId) => {
-  return await Notification.countDocuments({ userId, isRead: false });
+  const normalizedUserId = normalizeUserId(userId);
+  return Notification.countDocuments({ userId: normalizedUserId, isRead: false });
 };
 
-// Mark one notification as read
-export const markAsRead = async (notificationId, userId) => {
-  return await Notification.findOneAndUpdate(
-    { _id: notificationId, userId },
-    { isRead: true },
+
+export const createNotification = async (payload) => {
+  const notificationPayload = {
+    ...payload,
+    userId: normalizeUserId(payload.userId),
+    reminderId: payload.reminderId ? normalizeUserId(payload.reminderId) : null,
+  };
+
+  return Notification.create(notificationPayload);
+};
+
+export const markAsRead = async (id, userId) => {
+  const normalizedUserId = normalizeUserId(userId);
+  return Notification.findOneAndUpdate(
+    { _id: id, userId: normalizedUserId },
+    { $set: { isRead: true } },
     { new: true }
   );
 };
 
-// Mark all as read
 export const markAllAsRead = async (userId) => {
-  return await Notification.updateMany(
-    { userId, isRead: false },
-    { isRead: true }
+  const normalizedUserId = normalizeUserId(userId);
+  return Notification.updateMany(
+    { userId: normalizedUserId, isRead: false },
+    { $set: { isRead: true } }
   );
 };
 
-// Delete one notification
-export const deleteNotification = async (notificationId, userId) => {
-  return await Notification.findOneAndDelete({
-    _id: notificationId,
-    userId,
-  });
+export const deleteNotification = async (id, userId) => {
+  const normalizedUserId = normalizeUserId(userId);
+  return Notification.deleteOne({ _id: id, userId: normalizedUserId });
 };
 
-// Delete all notifications of a user
 export const deleteAllNotifications = async (userId) => {
-  return await Notification.deleteMany({ userId });
+  const normalizedUserId = normalizeUserId(userId);
+  return Notification.deleteMany({ userId: normalizedUserId });
 };

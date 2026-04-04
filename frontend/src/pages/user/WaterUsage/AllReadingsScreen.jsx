@@ -8,11 +8,7 @@ const resolveUserId = (candidate) => {
   if (typeof candidate === "string") return candidate;
   if (typeof candidate === "object") {
     return (
-      candidate._id ||
-      candidate.id ||
-      candidate.userId ||
-      candidate.value ||
-      ""
+      candidate._id || candidate.id || candidate.userId || candidate.value || ""
     );
   }
   return String(candidate);
@@ -188,9 +184,6 @@ const AllReadingsScreen = () => {
       {/*Page header */}
       <div className="flex items-center justify-between mb-7 gap-4 flex-wrap">
         <div>
-          <p className="text-xs font-semibold tracking-widest text-[#2695EB] uppercase mb-1">
-            Usage details
-          </p>
           <h1 className="text-[22px] font-bold text-[#1C1C1C] tracking-tight leading-tight">
             All Meter Readings
           </h1>

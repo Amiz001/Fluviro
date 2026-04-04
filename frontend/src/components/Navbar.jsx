@@ -7,7 +7,7 @@ import Toast from './Toast.jsx'
 import { Ico } from './Icons.jsx'
 
 
-export default function Navbar({ user, notifs, setNotifs, onToggle, onSearch, active }) {
+export default function Navbar({ user, notifs, setNotifs, onToggle, onSearch }) {
   const [search, setSearch] = useState("");
   const [showNotif, setShowNotif] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
@@ -24,7 +24,8 @@ export default function Navbar({ user, notifs, setNotifs, onToggle, onSearch, ac
           <Ico n="menu" size={20}/>
         </button>
 
-        {active !== "dashboard" && (<div className="flex items-center gap-2 bg-[#E6EAFF]/70 border border-[#E6EAFF] rounded-xl px-3 h-9 w-56 focus-within:border-[#2695EB] focus-within:bg-white transition-colors">
+        {/* Search — icon is inline inside the input wrapper */}
+        <div className="flex items-center gap-2 bg-[#E6EAFF]/70 border border-[#E6EAFF] rounded-xl px-3 h-9 w-56 focus-within:border-[#2695EB] focus-within:bg-white transition-colors">
           <Ico n="search" size={15} cls="text-gray-400 flex-shrink-0"/>
           <input
             value={search}
@@ -33,7 +34,7 @@ export default function Navbar({ user, notifs, setNotifs, onToggle, onSearch, ac
             className="bg-transparent outline-none text-sm text-[#1C1C1C] placeholder-gray-400 w-full"
           />
           <kbd className="text-[10px] text-gray-400 bg-white border border-[#E6EAFF] px-1.5 py-0.5 rounded font-mono flex-shrink-0">⌘F</kbd>
-        </div>)}
+        </div>
 
         <div className="flex-1"/>
 

@@ -8,6 +8,7 @@ const NAV = [
     label:"Usage",
     icon:"usage",
     children:[
+      { id:"usage", label:"Overview" },
       { id:"all-readings", label:"All Readings" },
       { id:"usage-pattern", label:"Usage Pattern" },
       { id:"bill-calculation", label:"Bill Calculation" },

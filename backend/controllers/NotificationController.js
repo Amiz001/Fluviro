@@ -2,6 +2,60 @@ import mongoose from "mongoose";
 import Notification from "../models/Notification.js";
 import * as notificationService from "../services/NotificationService.js";
 
+//Create a new notification
+export const createNotification = async (req, res) => {
+  try {
+    const {
+      userId,
+      reminderId = null,
+      title,
+      message,
+      type = "reminder",
+      scheduledTime = null,
+      day = null,
+      link = null,
+      isRead = false,
+    } = req.body;
+
+    if (!userId || !mongoose.Types.ObjectId.isValid(userId)) {
+      return res
+        .status(400)
+        .json({ status: "error", message: "Invalid or missing user ID" });
+    }
+
+    if (reminderId && !mongoose.Types.ObjectId.isValid(reminderId)) {
+      return res
+        .status(400)
+        .json({ status: "error", message: "Invalid reminder ID" });
+    }
+
+    if (!title || !message) {
+      return res.status(400).json({
+        status: "error",
+        message: "Both title and message are required",
+      });
+    }
+
+    const notification = await notificationService.createNotification({
+      userId,
+      reminderId,
+      title,
+      message,
+      type,
+      scheduledTime,
+      day,
+      link,
+      isRead,
+    });
+
+    res.status(201).json({ status: "success", data: notification });
+  } catch (error) {
+    console.error("DB Error in createNotification:", error);
+    res.status(500).json({ status: "error", message: "Internal server error" });
+  }
+};
+
+//Get all notifications
 export const getAllNotifications = async (req, res) => {
   try {
     const notifications = await Notification.find().sort({ createdAt: -1 });
@@ -16,6 +70,7 @@ export const getAllNotifications = async (req, res) => {
   }
 };
 
+//Get a notification by ID
 export const getNotificationById = async (req, res) => {
   try {
     const { id } = req.params;

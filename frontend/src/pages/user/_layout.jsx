@@ -1,6 +1,8 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { useAuth } from "../../hooks/useAuth.js";
 import { useNavigate, useLocation } from "react-router-dom";
+import { notificationAPI } from "../../services/api.js";
+import { jwtDecode } from "jwt-decode";
 
 import Activities from "./Activities.jsx";
 import Dashboard from "./Dashboard.jsx";
@@ -120,7 +122,28 @@ const NOTIFS_INIT = [
   },
 ];
 
-// Skeleton loader
+const typeMap = {
+  reminder: "info",
+  rain: "alert",
+  system: "info",
+  achievement: "success",
+  warning: "alert",
+  info: "info",
+};
+
+const toRelativeTime = (value) => {
+  const time = new Date(value).getTime();
+  if (Number.isNaN(time)) return "just now";
+  const diffMs = Date.now() - time;
+  const diffMin = Math.max(0, Math.floor(diffMs / 60000));
+  if (diffMin < 1) return "just now";
+  if (diffMin < 60) return `${diffMin} min ago`;
+  const diffHour = Math.floor(diffMin / 60);
+  if (diffHour < 24) return `${diffHour} hr ago`;
+  const diffDay = Math.floor(diffHour / 24);
+  return `${diffDay} day ago`;
+};
+
 const Skel = () => (
   <div className="rounded-2xl bg-white p-6 space-y-3">
     {[85, 55, 70].map((w, i) => (
@@ -177,32 +200,6 @@ export default function DashboardLayout() {
           />
 
           <main className="flex-1 overflow-y-auto">
-            <div className="flex items-start justify-between">
-              {!(
-                active === "all-readings" ||
-                active === "usage" ||
-                active === "usage-pattern" ||
-                active === "bill-calculation"
-              ) && (
-                <div>
-                  <h1 className="text-[22px] font-extrabold text-[#1C1C1C] tracking-tight">
-                    {title}
-                  </h1>
-                  <p className="text-sm text-gray-400 mt-0.5">{sub}</p>
-                </div>
-              )}
-              {active === "dashboard" && (
-                <div className="flex gap-3">
-                  <button className="flex items-center gap-2 text-sm font-semibold text-white bg-[#00377F] hover:bg-[#2695EB] transition-colors px-5 py-2.5 rounded-xl">
-                    <Ico n="plus" size={15} /> Add Project
-                  </button>
-                  <button className="text-sm font-semibold text-[#1C1C1C] border border-gray-200 bg-white px-5 py-2.5 rounded-xl hover:border-[#2695EB] hover:text-[#2695EB] transition-colors">
-                    Import Data
-                  </button>
-                </div>
-              )}
-            </div>
-
             {loading ? (
               <div className="grid grid-cols-4 gap-4">
                 {[1, 2, 3, 4].map((i) => (

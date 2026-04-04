@@ -580,16 +580,11 @@ export default function UsagePatternScreen() {
     <div className="min-h-screen bg-[#F1F2FC] font-sans px-10 py-6">
       {/* Page Header */}
       <div className="mb-8">
-        <p className="text-xs font-semibold tracking-widest text-[#2695EB] uppercase mb-1">
-          Analytical Overview
-        </p>
         <h1 className="text-[22px] font-bold text-[#1C1C1C] tracking-tight leading-tight">
           Usage Patterns
         </h1>
         <p className="text-sm text-[#1C1C1C] opacity-50 mt-2 max-w-lg leading-relaxed">
-          A meticulous record of hydrological activity. This ledger visualises
-          temporal consumption gradients, allowing for precise identification of
-          volumetric trends and conservation opportunities.
+          A meticulous record of hydrological activity. 
         </p>
       </div>
 

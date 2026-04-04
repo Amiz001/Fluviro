@@ -13,10 +13,11 @@ import userRouter from "./routes/UserRoute.js";
 
 import ActivityRoute from "./routes/ActivityRoute.js";
 import UserActivityRoute from "./routes/UserActivityRoute.js";
+import { startReminderScheduler } from "./services/ReminderService.js";
 import ReminderRoutes from "./routes/reminderRoutes.js";
 import NotificationRoutes from "./routes/NotificationRoutes.js";
-import { startReminderScheduler } from "./services/ReminderService.js";
-import userRoutes from "./routes/UserRoute.js";
+import UserRoute from "./routes/UserRoute.js";
+
 
 dotenv.config();
 connectDB();
@@ -31,10 +32,9 @@ app.use("/api/user-activity", UserActivityRoute);
 app.use("/api/readings", readingRouter);
 app.use("/api/bills", billRouter);
 app.use("/api/rates", rateRouter);
-app.use("/api/users", userRoutes);
+app.use("/api/users", UserRoute);
 app.use("/api/meters", meterRouter);
 app.use("/api/usage", usageRouter);
-app.use("/api/users", userRouter);
 
 app.use("/api/reminders", ReminderRoutes);
 app.use("/api/notifications", NotificationRoutes);
