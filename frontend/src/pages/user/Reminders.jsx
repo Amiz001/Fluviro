@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import CalendarView from "../../components/reminder/CalendarView";
 import CurrentWeatherCard from "../../components/reminder/CurrentWeatherCard";
-import ExportModal from "../../components/reminder/ExportModal";
 import RainTrigger from "../../components/reminder/RainTrigger";
 import ReminderAdd from "../../components/reminder/ReminderAdd";
 import ReminderCard from "../../components/reminder/ReminderCard";
@@ -12,6 +11,7 @@ import { useAuth } from "../../hooks/useAuth";
 import { jwtDecode } from "jwt-decode";
 import Swal from "sweetalert2";
 
+// Main reminders dashboard page.
 const Reminders = () => {
   const { user } = useAuth();
   const [activeFilter, setActiveFilter] = useState("all");
@@ -21,7 +21,6 @@ const Reminders = () => {
   const [errorMsg, setErrorMsg] = useState("");
   const [showAddModal, setShowAddModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
-  const [showExportModal, setShowExportModal] = useState(false);
   const [editingReminder, setEditingReminder] = useState(null);
   const [weatherData, setWeatherData] = useState({
     city: "",
@@ -34,6 +33,7 @@ const Reminders = () => {
   });
   const [notificationCount, setNotificationCount] = useState(0);
 
+  // Resolve current user id from auth context or saved token.
   const getUserId = useCallback(() => {
     if (user?._id) return user._id;
     if (user?.id) return user.id;
@@ -49,6 +49,7 @@ const Reminders = () => {
     }
   }, [user]);
 
+  // Convert 24-hour time to 12-hour display format.
   const formatTime = useCallback((time24) => {
     const [h = "00", m = "00"] = String(time24 || "00:00").split(":");
     const hh = Number(h);
@@ -58,6 +59,7 @@ const Reminders = () => {
     return `${twelve}:${m} ${period}`;
   }, []);
 
+  // Build readable labels like Today/Tomorrow/date.
   const formatDateLabel = useCallback((dateStr) => {
     if (!dateStr) return "";
     const parsed = new Date(`${dateStr}T00:00:00`);
@@ -78,6 +80,7 @@ const Reminders = () => {
     });
   }, []);
 
+  // Map API reminder data into UI-friendly card data.
   const mapReminderForUI = useCallback((item) => {
     const dateTime = new Date(`${item.date}T${item.time || "00:00"}:00`);
     const isDue = !Number.isNaN(dateTime.getTime()) && dateTime.getTime() <= Date.now();
@@ -105,6 +108,7 @@ const Reminders = () => {
     };
   }, [formatDateLabel, formatTime]);
 
+  // Load reminders list for the logged-in user.
   const loadReminders = useCallback(async () => {
     const userId = getUserId();
     if (!userId) {
@@ -126,10 +130,12 @@ const Reminders = () => {
     }
   }, [getUserId, mapReminderForUI]);
 
+  // Initial reminders load.
   useEffect(() => {
     loadReminders();
   }, [loadReminders]);
 
+  // Load current weather card data.
   const loadCurrentWeather = useCallback(async () => {
     const userId = getUserId();
     if (!userId) return;
@@ -155,12 +161,14 @@ const Reminders = () => {
     }
   }, [getUserId]);
 
+  // Refresh weather every minute.
   useEffect(() => {
     loadCurrentWeather();
     const intervalId = setInterval(loadCurrentWeather, 60000);
     return () => clearInterval(intervalId);
   }, [loadCurrentWeather]);
 
+  // Load user notification count for stat card.
   const loadNotificationCount = useCallback(async () => {
     const userId = getUserId();
     if (!userId) return;
@@ -178,12 +186,14 @@ const Reminders = () => {
     }
   }, [getUserId]);
 
+  // Refresh notification count every minute.
   useEffect(() => {
     loadNotificationCount();
     const intervalId = setInterval(loadNotificationCount, 60000);
     return () => clearInterval(intervalId);
   }, [loadNotificationCount]);
 
+  // Create a new reminder and refresh list.
   const handleCreateReminder = async (payload) => {
     const userId = getUserId();
     if (!userId) {
@@ -205,11 +215,13 @@ const Reminders = () => {
     }
   };
 
+  // Open edit modal with selected reminder data.
   const handleEditOpen = (reminder) => {
     setEditingReminder(reminder);
     setShowEditModal(true);
   };
 
+  // Update existing reminder and refresh list.
   const handleUpdateReminder = async (id, payload) => {
     try {
       setIsSaving(true);
@@ -225,6 +237,7 @@ const Reminders = () => {
     }
   };
 
+  // Confirm and delete reminder.
   const handleDeleteReminder = async (id) => {
     const result = await Swal.fire({
       title: "Delete this reminder?",
@@ -247,6 +260,7 @@ const Reminders = () => {
     }
   };
 
+  // Apply selected tab filter to reminders list.
   const filteredReminders = useMemo(() => {
     if (activeFilter === "active") return reminders.filter((item) => !item.done);
     if (activeFilter === "done") return reminders.filter((item) => item.done);
@@ -256,6 +270,7 @@ const Reminders = () => {
   const Active = reminders.filter((item) => !item.done).length;
   const NotComplete = reminders.filter((item) => item.due && !item.done).length;
 
+  // Convert counts to visible progress bar percentage.
   const toFillPct = useCallback((count) => {
     if (!reminders.length || count <= 0) return "0%";
     const rawPct = Math.round((count / reminders.length) * 100);
@@ -263,8 +278,10 @@ const Reminders = () => {
     return `${Math.min(visiblePct, 100)}%`;
   }, [reminders.length]);
 
+  // Quick weather condition check for rain trigger card.
   const isRainNow = /rain|drizzle|thunder|shower/i.test(weatherData.condition || "");
 
+  // Build latest due reminder steps for rain trigger panel.
   const rainTriggerSteps = useMemo(() => {
     const now = Date.now();
 
@@ -296,12 +313,14 @@ const Reminders = () => {
 
   return (
     <div className="space-y-5 p-2 md:p-3">
+      {/* Top stat cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 md:gap-4">
         <StatCard value={String(Active)} label="Active reminders" fillPct={toFillPct(Active)} color="#2695eb" />
         <StatCard value={String(NotComplete)} label="Completed" fillPct={toFillPct(NotComplete)} color="#16a34a" />
         <StatCard value={String(notificationCount)} label="Notifications" fillPct={toFillPct(notificationCount)} color="#64748b" />
       </div>
 
+      {/* Main layout: reminders list + right sidebar widgets */}
       <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_360px] gap-4 md:gap-5 items-start">
         <section className="space-y-4">
           <div className="flex items-center gap-2 md:gap-3">
@@ -310,12 +329,6 @@ const Reminders = () => {
               className="flex-1 rounded-xl bg-[#2695eb] hover:bg-[#1f87d7] text-white py-2.5 px-4 text-[14px] md:text-[16px] font-medium transition-colors"
             >
               + Add new reminder
-            </button>
-            <button
-              onClick={() => setShowExportModal(true)}
-              className="shrink-0 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs md:text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-colors"
-            >
-              Export
             </button>
           </div>
 
@@ -387,6 +400,7 @@ const Reminders = () => {
 
       {showAddModal && (
         <>
+          {/* Add reminder modal */}
           <ReminderAdd
             onClose={() => setShowAddModal(false)}
             onSave={handleCreateReminder}
@@ -395,25 +409,17 @@ const Reminders = () => {
       )}
 
       {showEditModal && editingReminder && (
-        <ReminderEdit
-          reminder={editingReminder}
-          onClose={() => {
-            setShowEditModal(false);
-            setEditingReminder(null);
-          }}
-          onSave={handleUpdateReminder}
-        />
-      )}
-
-      {showExportModal && (
-        <ExportModal
-          reminders={reminders}
-          currentWeather={weatherData}
-          onClose={() => setShowExportModal(false)}
-          onExport={() => {
-            Swal.fire({ icon: "success", title: "Export completed", timer: 1400, showConfirmButton: false });
-          }}
-        />
+        <>
+          {/* Edit reminder modal */}
+          <ReminderEdit
+            reminder={editingReminder}
+            onClose={() => {
+              setShowEditModal(false);
+              setEditingReminder(null);
+            }}
+            onSave={handleUpdateReminder}
+          />
+        </>
       )}
 
       {isSaving && <div className="text-sm text-slate-500">Saving changes...</div>}

@@ -1,3 +1,4 @@
+// Small keyframe animations used in the weather card.
 const styles = `
   @keyframes livePulse {
     0%, 100% { opacity: 1; transform: scale(1); }
@@ -9,6 +10,7 @@ const styles = `
   }
 `;
 
+// Header icon for weather context.
 function SunIcon() {
   return (
     <svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="#2695eb" strokeWidth="1.5" strokeLinecap="round">
@@ -18,6 +20,7 @@ function SunIcon() {
   );
 }
 
+// Location pin icon used near city text.
 function PinIcon() {
   return (
     <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="#ef4444" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -27,6 +30,7 @@ function PinIcon() {
   );
 }
 
+// Decorative illustration shown on the right side.
 function WeatherIllustration() {
   return (
     <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
@@ -61,6 +65,7 @@ function WeatherIllustration() {
   );
 }
 
+// Card component that shows location and current weather values.
 export default function CurrentWeatherCard(props) {
   const city = props.city;
   const country = props.country;
@@ -69,12 +74,14 @@ export default function CurrentWeatherCard(props) {
   const feelsLike = props.feelsLike;
   const isLive = props.isLive || false;
 
+  // Weather is considered available only with temperature and condition.
   const hasWeather = typeof tempC === "number" && condition;
 
   return (
     <div style={{ fontFamily: "'Segoe UI', system-ui, sans-serif", borderRadius: 14, overflow: "hidden", border: "0.5px solid #e2e8f0", maxWidth: 460 }}>
       <style>{styles}</style>
 
+      {/* Top gradient header with title and live/offline badge */}
       <div style={{ background: "linear-gradient(135deg, #00377f 0%, #0052b3 60%, #2695eb 100%)", padding: "13px 18px", display: "flex", alignItems: "center", justifyContent: "space-between", position: "relative", overflow: "hidden" }}>
         <div style={{ position: "absolute", right: -24, top: -24, width: 90, height: 90, borderRadius: "50%", background: "rgba(255,255,255,0.07)" }} />
         <div style={{ position: "absolute", right: 50, bottom: -28, width: 60, height: 60, borderRadius: "50%", background: "rgba(38,149,235,0.18)" }} />
@@ -92,6 +99,7 @@ export default function CurrentWeatherCard(props) {
         </div>
       </div>
 
+      {/* Main body with location, temperature, and illustration */}
       <div style={{ background: "linear-gradient(180deg, #eef5ff 0%, #ffffff 100%)", padding: "18px 20px 20px" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 16 }}>
           <PinIcon />

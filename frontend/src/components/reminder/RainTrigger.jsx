@@ -1,3 +1,4 @@
+// Bell icon for the card header.
 const BellIcon = () => {
   return (
     <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="#2695eb" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
@@ -6,6 +7,7 @@ const BellIcon = () => {
   );
 };
 
+// Success icon for normal (non-rain) steps.
 const CheckIcon = () => {
   return (
     <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="#16a34a" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -14,6 +16,7 @@ const CheckIcon = () => {
   );
 };
 
+// Rain icon for rain-triggered steps.
 const RainIcon = () => {
   return (
     <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="#dc2626" strokeWidth="1.8" strokeLinecap="round">
@@ -25,6 +28,7 @@ const RainIcon = () => {
   );
 };
 
+// Shared base style for step status circles.
 const circleBase = {
   width: 36,
   height: 36,
@@ -37,6 +41,7 @@ const circleBase = {
   position: "relative"
 };
 
+// Render different circle styles based on step status.
 const StepCircle = ({ status }) => {
   if (status === "rain") {
     return <div style={{ ...circleBase, background: "#fef2f2", border: "1.5px solid #fca5a5" }}><RainIcon /></div>;
@@ -45,6 +50,7 @@ const StepCircle = ({ status }) => {
   }
 };
 
+// Single timeline row with connector and step details.
 const Step = ({ step, isLast }) => {
   return (
     <div style={{ display: "flex", gap: 16, position: "relative" }}>
@@ -59,8 +65,11 @@ const Step = ({ step, isLast }) => {
   );
 };
 
+// Main rain-trigger panel for recent due reminders.
 export default function RainTriggerSteps(props) {
   const steps = props.steps || [];
+
+  // Mark engine as triggered if at least one step has rain status.
   let triggered = false;
   for (let i = 0; i < steps.length; i++) {
     if (steps[i].status === "rain") {

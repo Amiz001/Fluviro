@@ -1,7 +1,7 @@
 export default function StatCard({ value, label, fillPct, color }) {
   return (
     <div className="bg-white rounded-2xl p-4 border border-slate-200 hover:shadow-md transition-shadow">
-      <div className="gloock text-[30px] leading-none" style={{ color }}>
+      <div className="Poppins text-[30px] leading-none" style={{ color }}>
         {value}
       </div>
       <div className="font-body text-[14px] text-gray-500 mt-1">{label}</div>

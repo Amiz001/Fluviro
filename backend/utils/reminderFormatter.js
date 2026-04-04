@@ -1,5 +1,6 @@
 import { dayFromDate } from "./dateTimeUtils.js";
 
+// Convert different truthy/falsy input types into a clean boolean flag.
 const toBooleanFlag = (value) => {
   if (typeof value === "boolean") return value;
   if (typeof value === "number") return value === 1;
@@ -10,6 +11,7 @@ const toBooleanFlag = (value) => {
   return false;
 };
 
+// Return a consistent reminder object for API responses.
 export const formatReminder = (reminder) => {
   const r = reminder.toObject ? reminder.toObject() : reminder;
 

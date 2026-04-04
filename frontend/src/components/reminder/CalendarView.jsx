@@ -6,6 +6,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 
 var localizer = momentLocalizer(moment);
 
+// Custom top bar for month navigation.
 function CustomToolbar(props) {
   var date = props.date;
   var onNavigate = props.onNavigate;
@@ -62,6 +63,7 @@ function CustomToolbar(props) {
   );
 }
 
+// Simple event pill shown inside a day cell.
 function CustomEvent(props) {
   var event = props.event;
 
@@ -73,6 +75,7 @@ function CustomEvent(props) {
   );
 }
 
+// Scoped style overrides for react-big-calendar.
 var calendarStyles = `
 .rbc-tailwind .rbc-calendar { font-family: inherit; border: none; }
 .rbc-tailwind .rbc-month-view { border: none; }
@@ -84,12 +87,14 @@ var calendarStyles = `
 .rbc-tailwind .rbc-event-content { font-size: 9px; }
 `;
 
+// Main calendar component for reminder date view and selection.
 export default function CalendarView(props) {
   var reminders = props.reminders || [];
   var onDateSelect = props.onDateSelect;
 
   var [current, setCurrent] = useState(new Date());
 
+  // Convert reminders into calendar event objects.
   var events = reminders.map(function (r) {
     return {
       title: r.title ? r.title : "Reminder",
@@ -100,16 +105,19 @@ export default function CalendarView(props) {
     };
   });
 
+  // Keep calendar month in sync with toolbar navigation.
   function handleNavigate(date) {
     setCurrent(date);
   }
 
+  // Notify parent when an empty day slot is selected.
   function handleSelectSlot(slot) {
     if (onDateSelect) {
       onDateSelect(slot.start);
     }
   }
 
+  // Notify parent when an existing reminder event is selected.
   function handleSelectEvent(event) {
     if (onDateSelect) {
       onDateSelect(event.start);

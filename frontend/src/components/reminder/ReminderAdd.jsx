@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 
-// Icons
+// Header icon for the modal.
 const BellIcon = () => (
   <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
     <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
@@ -8,12 +8,14 @@ const BellIcon = () => (
   </svg>
 );
 
+// Close icon for dismiss button.
 const CloseIcon = () => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6b7280" strokeWidth="2.5" strokeLinecap="round">
     <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
   </svg>
 );
 
+// Date field icon.
 const CalendarIcon = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#64748b" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
     <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
@@ -21,12 +23,14 @@ const CalendarIcon = () => (
   </svg>
 );
 
+// Time field icon.
 const ClockIcon = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#64748b" strokeWidth="2.2" strokeLinecap="round">
     <circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" />
   </svg>
 );
 
+// Email channel icon.
 const EmailIcon = () => (
   <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1d4ed8" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
     <path d="M4 4h16c1.1 0 2.9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
@@ -34,6 +38,7 @@ const EmailIcon = () => (
   </svg>
 );
 
+// In-app notification channel icon.
 const NotificationIcon = () => (
   <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1e40af" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
     <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
@@ -41,12 +46,14 @@ const NotificationIcon = () => (
   </svg>
 );
 
+// Check mark used in selected states.
 const CheckIcon = () => (
   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
     <polyline points="20 6 9 17 4 12" />
   </svg>
 );
 
+// Small helper icon in footer note.
 const InfoIcon = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" strokeWidth="2" strokeLinecap="round">
     <circle cx="12" cy="12" r="10" />
@@ -54,12 +61,14 @@ const InfoIcon = () => (
   </svg>
 );
 
+// Save button icon.
 const SaveIcon = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round">
     <polyline points="20 6 9 17 4 12" />
   </svg>
 );
 
+// Reusable checkbox-like toggle button.
 const Checkbox = ({ checked, onChange }) => {
   return (
     <button
@@ -80,6 +89,7 @@ const Checkbox = ({ checked, onChange }) => {
   );
 };
 
+// Add/Edit reminder modal with form fields and notification options.
 export default function ReminderAdd({ onClose, onSave, reminder }) {
   const isEditing =!!reminder;
 
@@ -91,6 +101,7 @@ export default function ReminderAdd({ onClose, onSave, reminder }) {
   const [notifyNotification, setNotifyNotification] = useState(!!reminder?.notifyNotification);
   const [titleFocused, setTitleFocused] = useState(false);
 
+  // Validate required fields and pass data to parent save handler.
   const handleSave = async () => {
     if (!title.trim() ||!date ||!time) {
       alert("Please fill in the required fields: Title, Date, and Time.");
@@ -112,6 +123,7 @@ export default function ReminderAdd({ onClose, onSave, reminder }) {
     }
   };
 
+  // Lock background scroll and support closing with Escape key.
   useEffect(() => {
     const prevOverflow = document.body.style.overflow;
     const prevPaddingRight = document.body.style.paddingRight;
@@ -138,6 +150,7 @@ export default function ReminderAdd({ onClose, onSave, reminder }) {
     };
   }, [onClose]);
 
+  // Inline style map for modal layout and controls.
   const styles = {
     overlay: {
       position: "fixed", inset: 0, background: "rgba(15,23,42,0.45)",
@@ -156,7 +169,9 @@ export default function ReminderAdd({ onClose, onSave, reminder }) {
     },
     headerLeft: { display: "flex", alignItems: "center", gap: 16 },
     iconBox: {
-      width: 56, height: 56, borderRadius: 14, background: "#eff6ff",
+      width: 56, height: 56, borderRadius: 14, background: "linear-gradient(180deg, #f8fbff 0%, #eaf2ff 100%)",
+      border: "1.5px solid #bfdbfe",
+      boxShadow: "0 6px 14px rgba(29,78,216,0.12), inset 0 1px 0 rgba(255,255,255,0.9)",
       display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0,
     },
     headerTitle: { margin: 0, fontSize: 22, fontWeight: 700, color: "#0f172a", letterSpacing: "-0.3px" },
@@ -187,6 +202,13 @@ export default function ReminderAdd({ onClose, onSave, reminder }) {
       display: "flex", alignItems: "center", border: "1.5px solid #e2e8f0",
       borderRadius: 10, padding: "0 12px", gap: 8, background: "white",
     },
+    fieldIconWrap: {
+      width: 30, height: 30, borderRadius: 8,
+      border: "1.5px solid #dbeafe",
+      background: "linear-gradient(180deg, #f8fbff 0%, #eef4ff 100%)",
+      boxShadow: "inset 0 1px 0 rgba(255,255,255,0.9)",
+      display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0,
+    },
     inputPlain: {
       flex: 1, border: "none", outline: "none", fontSize: 15, color: "#0f172a",
       padding: "12px 0", fontFamily: "inherit", background: "transparent",
@@ -206,7 +228,8 @@ export default function ReminderAdd({ onClose, onSave, reminder }) {
     }),
     notifyIcon: {
       width: 40, height: 40, borderRadius: 10,
-      border: "1px solid #bfdbfe",
+      border: "1.5px solid #bfdbfe",
+      boxShadow: "0 4px 10px rgba(37,99,235,0.10), inset 0 1px 0 rgba(255,255,255,0.85)",
       display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0,
     },
     notifyText: { flex: 1 },
@@ -246,6 +269,7 @@ export default function ReminderAdd({ onClose, onSave, reminder }) {
     <div style={styles.overlay} onClick={onClose}>
       <div style={styles.modal} onClick={(e) => e.stopPropagation()}>
 
+        {/* Modal header with title and close action */}
         <div style={styles.header}>
           <div style={styles.headerLeft}>
             <div style={styles.iconBox}><BellIcon /></div>
@@ -261,6 +285,7 @@ export default function ReminderAdd({ onClose, onSave, reminder }) {
           <button style={styles.closeBtn} onClick={onClose}><CloseIcon /></button>
         </div>
 
+        {/* Main form content */}
         <div style={styles.body}>
 
           <div style={{...styles.sectionLabel,...styles.mb20 }}>Basic Info</div>
@@ -290,14 +315,14 @@ export default function ReminderAdd({ onClose, onSave, reminder }) {
               <div style={styles.fieldLabel}>Date <span style={styles.required}>*</span></div>
               <div style={styles.inputWithIcon}>
                 <input className="reminder-native-hide" type="date" value={date} onChange={(e) => setDate(e.target.value)} style={styles.inputPlain} />
-                <CalendarIcon />
+                <div style={styles.fieldIconWrap}><CalendarIcon /></div>
               </div>
             </div>
             <div>
               <div style={styles.fieldLabel}>Time <span style={styles.required}>*</span></div>
               <div style={styles.inputWithIcon}>
                 <input className="reminder-native-hide" type="time" value={time} onChange={(e) => setTime(e.target.value)} style={styles.inputPlain} />
-                <ClockIcon />
+                <div style={styles.fieldIconWrap}><ClockIcon /></div>
               </div>
             </div>
           </div>
@@ -330,6 +355,7 @@ export default function ReminderAdd({ onClose, onSave, reminder }) {
 
           </div>
 
+          {/* Footer actions */}
           <div style={styles.footer}>
             <div style={styles.footerNote}>
               <InfoIcon />

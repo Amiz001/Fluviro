@@ -1,5 +1,6 @@
 import { DateTime } from "luxon";
 
+// Convert user time input to 24-hour HH:mm format.
 export const normalizeTime = (time) => {
   if (!time || typeof time !== "string") {
     throw new Error("Time must be in HH:mm or h:mm AM/PM format");
@@ -13,6 +14,8 @@ export const normalizeTime = (time) => {
 
   throw new Error("Time must be in HH:mm or h:mm AM/PM format");
 };
+
+// Validate and normalize date text to YYYY-MM-DD.
 export const normalizeDate = (dateText) => {
   if (!dateText || typeof dateText !== "string") {
     throw new Error("Date must be in YYYY-MM-DD format");
@@ -29,11 +32,13 @@ export const normalizeDate = (dateText) => {
   return parsed.toFormat("yyyy-MM-dd");
 };
 
+// Get weekday name (e.g., Monday) from a YYYY-MM-DD date.
 export const dayFromDate = (dateText) =>
   DateTime.fromFormat(dateText, "yyyy-MM-dd", {
     zone: "Asia/Colombo",
   }).toFormat("EEEE");
 
+// Find the next calendar date for a given day name.
 export const dateFromDay = (dayName, ALLOWED_DAYS) => {
   const now = DateTime.now().setZone("Asia/Colombo").startOf("day");
   const target = ALLOWED_DAYS.indexOf(dayName);

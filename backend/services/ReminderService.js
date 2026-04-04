@@ -10,6 +10,7 @@ import * as notificationService from "./NotificationService.js";
 const TIMEZONE = "Asia/Colombo";
 
 
+// Normalize different input types into a single boolean flag.
 const isEnabledFlag = (value) => {
   if (typeof value === "boolean") return value;
   if (typeof value === "number") return value === 1;
@@ -20,7 +21,7 @@ const isEnabledFlag = (value) => {
   return false;
 };
 
-//fetch weather data
+// Fetch 5-day/3-hour forecast data for a location.
 const fetchForecast = async (location) => {
   const API_KEY = process.env.OPENWEATHER_API_KEY;
   const BASE_URL = process.env.WEATHER_API_BASE_URL;
@@ -38,7 +39,7 @@ const fetchForecast = async (location) => {
   return res.data.list;
 };
 
-//fetch current weather data
+// Fetch current weather snapshot for a location.
 const fetchCurrentWeather = async (location) => {
   const API_KEY = process.env.OPENWEATHER_API_KEY;
   const BASE_URL = process.env.WEATHER_API_BASE_URL;
@@ -56,6 +57,7 @@ const fetchCurrentWeather = async (location) => {
   return res.data;
 };
 
+// Resolve latest saved meter location for a user.
 const resolveReminderLocation = async (userId) => {
   const meter = await WaterMeter.findOne({ userId }).sort({ _id: -1 }).lean();
 
@@ -71,6 +73,7 @@ const resolveReminderLocation = async (userId) => {
   return null;
 };
 
+// Return current weather payload used by the frontend card.
 export const getCurrentWeatherForUser = async (userId) => {
   const resolved = await resolveReminderLocation(userId);
 
@@ -130,6 +133,7 @@ export const getCurrentWeatherForUser = async (userId) => {
   }
 };
 
+// Check if rain is expected around the reminder time window.
 export const checkRain = async (location, scheduledTime) => {
   try {
     const RAIN_THRESHOLD =
@@ -167,6 +171,7 @@ const getTodayName = () => DateTime.now().setZone(TIMEZONE).toFormat("EEEE");
 const getTodayDate = () =>
   DateTime.now().setZone(TIMEZONE).toFormat("yyyy-MM-dd");
 
+// Build an exact JS Date from reminder time and optional reminder date.
 const getScheduledDateTime = (time, dateText = null) => {
   if (!time || typeof time !== "string") return null;
 
@@ -192,6 +197,7 @@ const getScheduledDateTime = (time, dateText = null) => {
     .toJSDate();
 };
 
+  // Decide whether a reminder should trigger at the current moment.
 const isTimeToNotify = (reminder, scheduledTime, currentTime, toleranceMinutes = 1) => {
   const scheduled = DateTime.fromJSDate(scheduledTime).setZone(TIMEZONE);
   const current = DateTime.fromJSDate(currentTime).setZone(TIMEZONE);
@@ -207,6 +213,7 @@ const isTimeToNotify = (reminder, scheduledTime, currentTime, toleranceMinutes =
   return diffMinutes <= toleranceMinutes;
 };
 
+// Run every minute, generate in-app notifications, and optionally send email.
 export const startReminderScheduler = () => {
   setInterval(async () => {
     try {
@@ -220,6 +227,7 @@ export const startReminderScheduler = () => {
       });
 
       
+      // Process each matching reminder for the current day.
       for (const reminder of reminders) {
         const reminderTime = reminder.time || reminder.scheduledTime;
         const reminderMessage = reminder.notes || reminder.message || reminder.title;
@@ -238,6 +246,7 @@ export const startReminderScheduler = () => {
         if (exists) continue;
 
 
+        // Use reminder location first; fallback to latest meter location.
         let { lat, lon, locationName } = reminder.location || {};
         let meterName = reminder.meterName || null;
 
@@ -262,6 +271,7 @@ export const startReminderScheduler = () => {
 
         const locationLabel = locationName || `${lat}, ${lon}`;
 
+  // Create in-app notification record.
         await notificationService.createNotification({
           userId: reminder.userId,
           reminderId: reminder._id,
@@ -275,6 +285,7 @@ export const startReminderScheduler = () => {
           createdAt: now,
         });
 
+        // Send email only when the reminder email flag is enabled.
         if (isEnabledFlag(reminder.notifyEmail)) {
           try {
             const user = await User.findById(reminder.userId)

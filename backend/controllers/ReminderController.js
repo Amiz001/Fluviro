@@ -40,6 +40,7 @@ export const createReminder = async (req, res) => {
 
     const rawTime = time || scheduledTime;
 
+    // Validate required base fields early.
     if (!userId || !title || !rawTime) {
       return res
         .status(400)
@@ -54,6 +55,7 @@ export const createReminder = async (req, res) => {
     let normalizedDate;
 
     try {
+      // Normalize time/date so downstream logic always gets a consistent format.
       normalizedTime = normalizeTime(rawTime);
 
       if (date) {
@@ -72,6 +74,7 @@ export const createReminder = async (req, res) => {
       return res.status(400).json({ message: err.message });
     }
 
+    // A reminder must be tied to an existing meter/location.
     const meter = await WaterMeter.findOne({
       $or: [
         { userId: new mongoose.Types.ObjectId(userId) },
@@ -183,6 +186,7 @@ export const updateReminder = async (req, res) => {
     } = req.body;
     const updateData = { ...req.body };
 
+    // Support legacy message field by mapping it into notes when needed.
     if (message !== undefined && notes === undefined) {
       updateData.notes = message;
     }
@@ -202,6 +206,7 @@ export const updateReminder = async (req, res) => {
         return res.status(400).json({ message: err.message });
       }
     } else if (day) {
+      // If only day is provided, convert it to the next matching date.
       if (!ALLOWED_DAYS.includes(day)) {
         return res.status(400).json({ message: `Invalid day: ${day}` });
       }
@@ -254,6 +259,7 @@ export const deleteReminder = async (req, res) => {
       return res.status(404).json({ message: "Reminder not found" });
     }
 
+    // Keep notifications in sync by removing reminder-linked records.
     await Notification.deleteMany({ reminderId: deletedReminder._id });
 
     res.status(200).json({ message: "Reminder deleted successfully" });
