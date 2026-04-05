@@ -15,12 +15,7 @@ const NAV = [
       { id:"usage-monthly",    label:"Monthly Report" },
     ]
   },
-  { id:"activities", label:"Activities", icon:"droplet",
-    children:[
-      { id:"quality-overview",  label:"Overview" },
-      { id:"quality-activities",    label:"Activities" },
-    ]
-  },
+  { id:"activities", label:"Activities", icon:"droplet"},
 ];
 
 export default function Sidebar({ active, onNav, onLogout, collapsed }) {

@@ -44,3 +44,10 @@ export const qualityAPI = {
   getLogById: (id) => axiosInstance.get(`/user-quality/${id}`),
   getLatestLog: (userId) => axiosInstance.get(`/user-quality/latest/${userId}`),
 }
+
+export const activityAPI = {
+  getActivities: () => axiosInstance.get('/activity/'),
+  addActivity: (data) => axiosInstance.post('/activity/', data),
+  updateActivity: (id, data) => axiosInstance.put(`/activity/${id}`, data),
+  deleteActivity: (id) => axiosInstance.delete(`/activity/${id}`),
+}

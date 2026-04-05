@@ -3,6 +3,7 @@ import { useAuth } from "../../hooks/useAuth.js";
 import { useNavigate, useLocation } from "react-router-dom";
 
 import Dashboard from "./Dashboard.jsx";
+import Activities from './actvities/Activities.jsx'
 
 import { Ico } from "../../components/Icons.jsx";
 import Sidebar from "../../components/AdminSidebar.jsx";
@@ -60,7 +61,8 @@ const PAGE_META = {
 };
 
 const PAGE_COMPS = {
-  dashboard: Dashboard
+  dashboard: Dashboard,
+  activities: Activities
 };
 
 const NOTIFS_INIT = [
@@ -126,7 +128,7 @@ export default function DashboardLayout() {
   const Comp = PAGE_COMPS[active] ?? Dashboard;
   const pageMeta = PAGE_META[active] ?? PAGE_META.dashboard;
 
-  const onNav = (id) => navigate(`/user/${id}`);
+  const onNav = (id) => navigate(`/admin/${id}`);
   const doLogout = () => {
     setLogoutModal(false);
     logout();
@@ -155,17 +157,7 @@ export default function DashboardLayout() {
             onSearch={(q) => console.log(q)}
           />
 
-          <main className="flex-1 overflow-y-auto p-7">
-            {/* Page header */}
-            <div className="flex items-start justify-between mb-6">
-              <div>
-                <h1 className="text-[22px] font-extrabold text-[#1C1C1C] tracking-tight">
-                  {pageMeta.title}
-                </h1>
-                <p className="text-sm text-gray-400 mt-0.5">{pageMeta.sub}</p>
-              </div>    
-            </div> 
-
+          <main className="flex-1 overflow-y-auto">
             {/* Page content */}
             <div className="page-in">
               <Comp />

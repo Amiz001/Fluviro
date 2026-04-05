@@ -152,7 +152,7 @@ export default function DashboardLayout() {
 
   return (
     <>
-      <GlobalStyle />
+      <GlobalStyle /> 
 
       {/* --- background shadow for modals*/}
       <div className={`bg-black/40 w-screen h-screen fixed z-10 ${modalOpen ? "visible" : "hidden"}`}></div>

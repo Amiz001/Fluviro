@@ -46,7 +46,7 @@ export const AuthProvider = ({ children }) => {
       setUser(user);
       setIsAuthenticated(true);
 
-      if(user.role === "user") navigate('/user/dashboard');
+      if(user.role === "user") navigate('/admin/dashboard');
 
       return { success: true, user };
     } catch (err) {
