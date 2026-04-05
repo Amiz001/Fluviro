@@ -6,6 +6,7 @@ import Dashboard from "./Dashboard.jsx";
 import MeterManagementScreen from "./MeterManagementScreen.jsx";
 import RateManagementScreen from "./RateManagementScreen.jsx";
 import MeterReadingsScreen from "./MeterReadingsScreen.jsx";
+import Activities from './actvities/Activities.jsx'
 
 import { Ico } from "../../components/Icons.jsx";
 import Sidebar from "../../components/AdminSidebar.jsx";
@@ -34,54 +35,6 @@ const GlobalStyle = () => (
   `}</style>
 );
 
-const PAGE_META = {
-  dashboard: {
-    title: "Admin Dashboard",
-    sub: "Plan, prioritize, and accomplish your tasks with ease.",
-  },
-  usage: {
-    title: "Usage Analytics",
-    sub: "Zone-by-zone water consumption breakdown.",
-  },
-  "usage-daily": {
-    title: "Daily Usage",
-    sub: "Day-by-day water consumption details.",
-  },
-  "usage-monthly": {
-    title: "Rate Management",
-    sub: "Manage tariff tiers and service charges.",
-  },
-  "rate-management": {
-    title: "Rate Management",
-    sub: "Manage tariff tiers and service charges.",
-  },
-  "meter-readings": {
-    title: "Meter Readings",
-    sub: "View and manage all meter readings submitted by users.",
-  },
-  "water-meter": {
-    title: "Water Meter Management",
-    sub: "View, filter, update and delete registered meters.",
-  },
-  "usage-overview": {
-    title: "Water Meter Management",
-    sub: "View, filter, update and delete registered meters.",
-  },
-  "quality-overview": {
-    title: "Overview",
-    sub: "Team actions and system events log.",
-  },
-  "quality-activities": {
-    title: "Activities",
-    sub: "Team actions and system events log.",
-  },
-  reminders: {
-    title: "Reminders",
-    sub: "Stay ahead of maintenance and audits.",
-  },
-  reports: { title: "Reports", sub: "Download and review historical data." },
-};
-
 const PAGE_COMPS = {
   dashboard: Dashboard,
   "water-meter": MeterManagementScreen,
@@ -89,6 +42,7 @@ const PAGE_COMPS = {
   "usage-monthly": RateManagementScreen,
   "rate-management": RateManagementScreen,
   "meter-readings": MeterReadingsScreen,
+  activities: Activities
 };
 
 const NOTIFS_INIT = [
@@ -152,18 +106,8 @@ export default function DashboardLayout() {
   const active = location.pathname.split("/")[2] ?? "dashboard";
 
   const Comp = PAGE_COMPS[active] ?? Dashboard;
-  const pageMeta = PAGE_META[active] ?? PAGE_META.dashboard;
 
-  const routeMap = {
-    "usage-overview": "water-meter",
-    "rate-management": "rate-management",
-    "meter-readings": "meter-readings",
-  };
-
-  const onNav = (id) => {
-    const resolvedId = routeMap[id] || id;
-    navigate(`/admin/${resolvedId}`);
-  };
+  const onNav = (id) => navigate(`/admin/${id}`);
   const doLogout = () => {
     setLogoutModal(false);
     logout();
@@ -192,17 +136,7 @@ export default function DashboardLayout() {
             onSearch={(q) => console.log(q)}
           />
 
-          <main className="flex-1 overflow-y-auto p-7">
-            {/* Page header */}
-            <div className="flex items-start justify-between mb-6">
-              <div>
-                <h1 className="text-[22px] font-extrabold text-[#1C1C1C] tracking-tight">
-                  {pageMeta.title}
-                </h1>
-                <p className="text-sm text-gray-400 mt-0.5">{pageMeta.sub}</p>
-              </div>    
-            </div> 
-
+          <main className="flex-1 overflow-y-auto">
             {/* Page content */}
             <div className="page-in">
               <Comp />

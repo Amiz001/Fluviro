@@ -5,18 +5,17 @@ import { notificationAPI } from "../../services/api.js";
 import { jwtDecode } from "jwt-decode";
 
 import Activities from "./Activities.jsx";
+import Analytics from "./Analytics.jsx";
 import Dashboard from "./Dashboard.jsx";
 import Reminders from "./Reminders.jsx";
 import Reports from "./Reports.jsx";
 
-//Water usage imports
 import UsageScreen from "./WaterUsage/UsageScreen.jsx";
 import UsagePatternScreen from "./WaterUsage/UsagePatternScreen.jsx";
 import BillCalculationScreen from "./WaterUsage/BillCalculationScreen.jsx";
 import AllReadingsScreen from "./WaterUsage/AllReadingsScreen.jsx";
 
 import { Ico } from "../../components/Icons.jsx";
-
 import Sidebar from "../../components/Sidebar.jsx";
 import Navbar from "../../components/Navbar.jsx";
 import Toast from "../../components/Toast.jsx";
@@ -44,45 +43,15 @@ const GlobalStyle = () => (
   `}</style>
 );
 
-const PAGE_META = {
-  dashboard: {
-    title: "Dashboard",
-    sub: "Plan, prioritize, and accomplish your tasks with ease.",
-  },
-  usage: {
-    title: "Usage Analytics",
-    sub: "Zone-by-zone water consumption breakdown.",
-  },
-  "all-readings": {
-    title: "All Readings",
-    sub: "View and manage recorded water meter readings.",
-  },
-  "usage-pattern": {
-    title: "Usage Pattern",
-    sub: "Analyze hourly and daily usage trends.",
-  },
-  "bill-calculation": {
-    title: "Bill Calculation",
-    sub: "Calculate monthly water bills using configured rates.",
-  },
-  activities: {
-    title: "Activities",
-    sub: "Team actions and system events log.",
-  },
-  reminders: {
-    title: "Reminders",
-    sub: "Stay ahead of maintenance and audits.",
-  },
-  reports: { title: "Reports", sub: "Download and review historical data." },
-};
-
 const PAGE_COMPS = {
   dashboard: Dashboard,
   usage: UsageScreen,
   "all-readings": AllReadingsScreen,
   "usage-pattern": UsagePatternScreen,
   "bill-calculation": BillCalculationScreen,
-  activities: Activities,
+   activities: Activities,
+  "quality-analytics": Analytics,
+  "quality-activities": Activities,
   reminders: Reminders,
   reports: Reports,
 };
@@ -161,16 +130,15 @@ export default function DashboardLayout() {
   const location = useLocation();
   const { user, logout } = useAuth();
   const [loading, setLoading] = useState(false);
-  const [notifs, setNotifs] = useState(NOTIFS_INIT);
+  const [notifs, setNotifs] = useState([]);
   const [collapsed, setCollapsed] = useState(false);
   const [logoutModal, setLogoutModal] = useState(false);
   const [toast, setToast] = useState(null);
+  const [modalOpen, setModalOpen] = useState(false)
 
   const active = location.pathname.split("/")[2] ?? "dashboard";
 
   const Comp = PAGE_COMPS[active] ?? Dashboard;
-  const pageMeta = PAGE_META[active] ?? PAGE_META.dashboard;
-  const { title, sub } = PAGE_META[active];
 
   const onNav = (id) => navigate(`/user/${id}`);
   const doLogout = () => {
@@ -179,9 +147,36 @@ export default function DashboardLayout() {
     setToast("Logged out successfully");
   };
 
+  // Notification fetching
+  useEffect(() => {
+    const loadNotifications = async () => {
+      try {
+        const res = await notificationAPI.getUserNotifications(user._id);
+        const list = Array.isArray(res.data?.data) ? res.data.data : [];
+        setNotifs(
+          list.map((item) => ({
+            id: item._id,
+            title: item.title,
+            msg: item.message,
+            time: toRelativeTime(item.createdAt),
+            read: !!item.isRead,
+            type: typeMap[item.type] || 'info',
+          }))
+        );
+      } catch {
+        setNotifs([]);
+      }
+    };
+
+    loadNotifications();
+    const intervalId = setInterval(loadNotifications, 10000);
+    return () => clearInterval(intervalId);
+  }, [user]);
+
   return (
     <>
       <GlobalStyle />
+      <div className={`bg-black/40 w-screen h-screen fixed z-10 ${modalOpen ? "visible" : "hidden"}`}></div>
       <div className="flex h-screen overflow-hidden">
         <Sidebar
           active={active}
@@ -225,3 +220,7 @@ export default function DashboardLayout() {
     </>
   );
 }
+
+
+
+

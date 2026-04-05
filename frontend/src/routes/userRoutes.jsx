@@ -1,7 +1,6 @@
 import { Routes, Route } from "react-router-dom";
-import ProtectedRoute from "./ProtectedRoute";
 import { Navigate } from "react-router-dom";
-
+import ProtectedRoute from "./ProtectedRoute";
 import DashboardLayout from "../pages/user/_layout";
 
 //Water usage imports
@@ -19,7 +18,7 @@ const UserRoutes = () => {
           <Route path="leaderboard" element={null} />
           <Route path="usage-overview" element={null} />
           <Route path="activities" element={null} />
-          <Route path="quality-overview" element={null} />
+          <Route path="quality-analytics" element={null} />
           <Route path="quality-activities" element={null} />
           <Route path="reminders" element={null} />
 
@@ -30,7 +29,7 @@ const UserRoutes = () => {
           <Route path="bill-calculation" element={<BillCalculationScreen />} />
         </Route>
       </Route>
-      
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
 };

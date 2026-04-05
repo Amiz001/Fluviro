@@ -19,15 +19,7 @@ const NAV = [
       { id: "rate-management", label: "Tariff Management" },
     ],
   },
-  {
-    id: "activities",
-    label: "Activities",
-    icon: "droplet",
-    children: [
-      { id: "quality-overview", label: "Overview" },
-      { id: "quality-activities", label: "Activities" },
-    ],
-  },
+  { id: "activities", label: "Activities", icon: "droplet" },
 ];
 
 export default function Sidebar({ active, onNav, onLogout, collapsed }) {

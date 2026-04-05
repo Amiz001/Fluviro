@@ -14,15 +14,13 @@ const NAV = [
       { id:"bill-calculation", label:"Bill Calculation" },
     ],
   },
-  { id:"waterquality", label:"Water Quality", icon:"droplet",
+  { id:"quality-analytics", label:"Water Quality", icon:"droplet",
     children:[
-      { id:"quality-overview",  label:"Overview" },
+      { id:"quality-analytics",  label:"Analytics" },
       { id:"quality-activities",    label:"Activities" },
     ]
   },
-  { id:"activities", label:"Activities",  icon:"activities" },
   { id:"reminders",  label:"Reminders",   icon:"reminders" },
-  { id:"reports",    label:"Reports",     icon:"reports" },
 ];
 
 export default function Sidebar({ active, onNav, onLogout, collapsed }) {
@@ -83,10 +81,6 @@ export default function Sidebar({ active, onNav, onLogout, collapsed }) {
 
                   {!collapsed && <>
                     <span className="flex-1 text-left">{item.label}</span>
-
-                    {item.id === "reminders" && (
-                      <span className="text-[10px] font-bold bg-[#2695EB] text-white rounded-full px-1.5 py-0.5">12+</span>
-                    )}
 
                     {item.children && (
                       <svg

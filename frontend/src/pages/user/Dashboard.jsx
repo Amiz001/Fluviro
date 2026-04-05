@@ -59,7 +59,7 @@ function TimeTracker() {
 export default function Dashboard() {
   const max = Math.max(...WEEK.map(d=>d.v));
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-5 p-7">
 
       {/* Row 1: 4 summary cards */}
       <div className="grid grid-cols-4 gap-4">

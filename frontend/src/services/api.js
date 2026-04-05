@@ -100,8 +100,17 @@ export const userAPI = {
 
   //Get all water rates
   getWaterRates: () => axiosInstance.get(`/rates/rates`),
-
+  
   getReminders: () => axiosInstance.get('/user/reminders'),
+  getWaterUsage: () => axiosInstance.get('/user/water-usage'),
+  getWaterQuality: () => axiosInstance.get('/user/water-quality'),
+  getReminders: () => axiosInstance.get('/user/reminders'),
+  getActivities: () => axiosInstance.get('/activity/'),
+  getUserActivities: (id) => axiosInstance.get(`/user-activity/${id}`),
+  addUserActivity: (data) => axiosInstance.post('/user-activity/', data),
+  updateUserActivity: (id, data) => axiosInstance.put(`/user-activity/${id}`, data),
+  deleteUserActivity: (id) => axiosInstance.delete(`/user-activity/${id}`),
+
 };
 
 // Admin endpoints
@@ -141,3 +150,15 @@ export const notificationAPI = {
   deleteNotification: (id, userId) => axiosInstance.delete(`/notifications/${id}/${userId}`),
   deleteAllNotifications: (userId) => axiosInstance.delete(`/notifications/${userId}`),
 };
+export const qualityAPI = { 
+  getAllLogs: (userId) => axiosInstance.get(`/user-quality/all/${userId}`),
+  getLogById: (id) => axiosInstance.get(`/user-quality/${id}`),
+  getLatestLog: (userId) => axiosInstance.get(`/user-quality/latest/${userId}`),
+}
+
+export const activityAPI = {
+  getActivities: () => axiosInstance.get('/activity/'),
+  addActivity: (data) => axiosInstance.post('/activity/', data),
+  updateActivity: (id, data) => axiosInstance.put(`/activity/${id}`, data),
+  deleteActivity: (id) => axiosInstance.delete(`/activity/${id}`),
+}

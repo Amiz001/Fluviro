@@ -1,6 +1,5 @@
 import { Routes, Route } from "react-router-dom";
 import ProtectedRoute from "./ProtectedRoute";
-
 import AdminDashboard from "../pages/admin/_layout.jsx";
 
 const AdminRoutes = () => {

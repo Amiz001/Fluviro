@@ -5,7 +5,7 @@ import ProfileDropdown from './ProfileDropdown.jsx'
 import NotifDropdown from './NotifDropdown.jsx'
 import Toast from './Toast.jsx'
 import { Ico } from './Icons.jsx'
-
+import LogoutModal from '../components/LogoutModal.jsx'
 
 export default function Navbar({ user, notifs, setNotifs, onToggle, onSearch }) {
   const [search, setSearch] = useState("");
@@ -24,7 +24,7 @@ export default function Navbar({ user, notifs, setNotifs, onToggle, onSearch }) 
           <Ico n="menu" size={20}/>
         </button>
 
-        {/* Search — icon is inline inside the input wrapper */}
+        {/* Search */}
         <div className="flex items-center gap-2 bg-[#E6EAFF]/70 border border-[#E6EAFF] rounded-xl px-3 h-9 w-56 focus-within:border-[#2695EB] focus-within:bg-white transition-colors">
           <Ico n="search" size={15} cls="text-gray-400 flex-shrink-0"/>
           <input
@@ -37,10 +37,6 @@ export default function Navbar({ user, notifs, setNotifs, onToggle, onSearch }) 
         </div>
 
         <div className="flex-1"/>
-
-        <button className="w-9 h-9 rounded-xl flex items-center justify-center text-gray-400 hover:bg-[#E6EAFF] hover:text-[#2695EB] transition-colors">
-          <Ico n="mail" size={18}/>
-        </button>
 
         {/* Bell */}
         <div className="relative">
@@ -57,6 +53,7 @@ export default function Navbar({ user, notifs, setNotifs, onToggle, onSearch }) 
           <button onClick={()=>{ setShowProfile(p=>!p); setShowNotif(false); }}
             className={`flex items-center gap-2.5 pl-2 pr-3 py-1.5 rounded-xl transition-colors ${showProfile?"bg-[#E6EAFF]":"hover:bg-[#E6EAFF]"}`}>
             <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#00377F] to-[#2695EB] flex items-center justify-center text-white text-xs font-bold">{user.fname.slice(0,2)}</div>
+            {/*<img src={user.profilePhoto} className="w-10 h-10 rounded-full" />*/}
             <div className="text-left leading-tight">
               <p className="text-sm font-bold text-[#1C1C1C]">{user.fname}</p>
               <p className="text-[11px] text-gray-400">{user.email}</p>

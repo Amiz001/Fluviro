@@ -1,10 +1,16 @@
 import { useEffect } from 'react'
 
-export default function Toast({ msg, onDone }) {
-  useEffect(()=>{ const t=setTimeout(onDone,2500); return()=>clearTimeout(t); },[onDone]);
+export default function Toast({ msg, duration = 2500, onDone }) {
+  useEffect(() => {
+    const t = setTimeout(() => {
+      onDone?.();
+    }, duration);
+
+    return () => clearTimeout(t);
+  }, [onDone, duration]);
+
   return (
-    <div className="fixed bottom-8 left-1/2 -translate-x-1/2 bg-[#00377F] text-white text-sm font-semibold px-6 py-3 rounded-full shadow-2xl z-[300]"
-      style={{animation:"fadeUp 0.3s ease"}}>
+    <div className="fixed bottom-0 right-5 bg-[#00377F] text-white text-sm font-semibold px-6 py-3 rounded-full shadow-2xl z-[300]">
       ✓ {msg}
     </div>
   );

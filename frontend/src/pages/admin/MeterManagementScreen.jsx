@@ -169,7 +169,15 @@ const MeterManagementScreen = () => {
   }, [meters]);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 p-7">
+      <div className="flex items-start justify-between mb-8 px-2">
+          <div>
+            <h1 className="text-[22px] font-bold text-[#1C1C1C] tracking-tight">
+              Water Meter Management
+            </h1>
+            <p className="text-sm text-gray-400 mt-0.5">View, filter, update and delete registered meters</p>
+          </div>    
+        </div> 
       <div className="bg-white rounded-2xl border border-[#E6EAFF] p-5">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div>

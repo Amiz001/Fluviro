@@ -7,7 +7,7 @@
 body {
   font-family: "Poppins", sans-serif;
   height: 100vh;
-  width: 100vw;
+  max-width: 100vw;
   background: #e6eaff;
 }
 
@@ -96,4 +96,26 @@ body {
 }
 .dd-item:hover {
   background: #e6eaff;
+}
+
+/* Activity card animations */
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-slideUp {
+  animation: slideUp 0.25s ease-out;
+}
+
+/* Ensure proper stacking context */
+.relative {
+  isolation: isolate;
 }
