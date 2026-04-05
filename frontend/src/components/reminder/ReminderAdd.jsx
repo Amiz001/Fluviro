@@ -315,14 +315,14 @@ export default function ReminderAdd({ onClose, onSave, reminder }) {
               <div style={styles.fieldLabel}>Date <span style={styles.required}>*</span></div>
               <div style={styles.inputWithIcon}>
                 <input className="reminder-native-hide" type="date" value={date} onChange={(e) => setDate(e.target.value)} style={styles.inputPlain} />
-                <div style={styles.fieldIconWrap}><CalendarIcon /></div>
+             
               </div>
             </div>
             <div>
               <div style={styles.fieldLabel}>Time <span style={styles.required}>*</span></div>
               <div style={styles.inputWithIcon}>
                 <input className="reminder-native-hide" type="time" value={time} onChange={(e) => setTime(e.target.value)} style={styles.inputPlain} />
-                <div style={styles.fieldIconWrap}><ClockIcon /></div>
+         
               </div>
             </div>
           </div>

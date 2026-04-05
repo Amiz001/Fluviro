@@ -95,20 +95,6 @@ export default function ReminderEdit({ onClose, onSave, reminder }) {
   const [notifyNotification, setNotifyNotification] = useState(reminder?.notifyNotification ?? false);
   const [titleFocused,       setTitleFocused]       = useState(false);
 
-  // Build a readable summary of selected notification channels.
-  const notifyLabel =
-    [notifyEmail && "Email", notifyNotification && "Notification"]
-      .filter(Boolean).join(" + ") || "None";
-
-  // Format 24-hour input time for preview text.
-  const displayTime = (() => {
-    const [hh = "00", mm = "00"] = (time || "00:00").split(":");
-    const hour = Number(hh);
-    if (Number.isNaN(hour)) return `${time} AM`;
-    const period = hour >= 12 ? "PM" : "AM";
-    return `${hour % 12 || 12}:${mm} ${period}`;
-  })();
-
   // Validate required fields and submit updated values.
   const handleUpdate = async () => {
     if (!title.trim() || !date || !time) return;
@@ -296,14 +282,14 @@ export default function ReminderEdit({ onClose, onSave, reminder }) {
               <div style={s.fieldLabel}>Date <span style={s.required}>*</span></div>
               <div style={s.inputWithIcon}>
                 <input className="reminder-native-hide" type="date" value={date} onChange={(e) => setDate(e.target.value)} style={s.inputPlain} />
-                <div style={s.fieldIconWrap}><CalendarIcon /></div>
+   
               </div>
             </div>
             <div>
               <div style={s.fieldLabel}>Time <span style={s.required}>*</span></div>
               <div style={s.inputWithIcon}>
                 <input className="reminder-native-hide" type="time" value={time} onChange={(e) => setTime(e.target.value)} style={s.inputPlain} />
-                <div style={s.fieldIconWrap}><ClockIcon /></div>
+            
               </div>
             </div>
           </div>
@@ -338,19 +324,6 @@ export default function ReminderEdit({ onClose, onSave, reminder }) {
 
           </div>
 
-          
-          <div style={{ ...s.sectionLabel, ...s.mb20 }}>Preview</div>
-          <div style={{ ...s.previewBox, ...s.mb24 }}>
-            <div style={s.previewBar} />
-            <div style={s.previewContent}>
-              <p style={s.previewTitle}>{title || "Reminder title"}</p>
-              <div style={s.previewMeta}>
-                <span style={s.previewTag("#ef4444")}>Due: {date || "Not selected"} {time ? displayTime : ""}</span>
-                <span style={s.previewTag("#8b5cf6")}>{notifyLabel}</span>
-              </div>
-            </div>
-            <span style={s.previewLabel}>Live preview</span>
-          </div>
 
          
           <div style={s.footer}>

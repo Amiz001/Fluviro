@@ -6,7 +6,7 @@ import ReminderAdd from "../../components/reminder/ReminderAdd";
 import ReminderCard from "../../components/reminder/ReminderCard";
 import ReminderEdit from "../../components/reminder/ReminderEdit";
 import StatCard from "../../components/reminder/StatCard";
-import { notificationAPI, reminderAPI } from "../../services/api";
+import { reminderAPI } from "../../services/api";
 import { useAuth } from "../../hooks/useAuth";
 import { jwtDecode } from "jwt-decode";
 import Swal from "sweetalert2";
@@ -31,7 +31,6 @@ const Reminders = () => {
     isLive: false,
     locationName: "",
   });
-  const [notificationCount, setNotificationCount] = useState(0);
 
   // Resolve current user id from auth context or saved token.
   const getUserId = useCallback(() => {
@@ -81,36 +80,32 @@ const Reminders = () => {
   }, []);
 
   // Map API reminder data into UI-friendly card data.
-  const mapReminderForUI = useCallback(
-    (item) => {
-      const dateTime = new Date(`${item.date}T${item.time || "00:00"}:00`);
-      const isDue =
-        !Number.isNaN(dateTime.getTime()) && dateTime.getTime() <= Date.now();
+  const mapReminderForUI = useCallback((item) => {
+    const dateTime = new Date(`${item.date}T${item.time || "00:00"}:00`);
+    const isDue = !Number.isNaN(dateTime.getTime()) && dateTime.getTime() <= Date.now();
 
-      return {
-        ...item,
-        id: item._id,
-        rawTime: item.time,
-        desc: item.notes || "",
-        done: false,
-        due: isDue,
-        time: `${formatDateLabel(item.date)}, ${formatTime(item.time)}`,
-        tags: [
-          {
-            label: isDue ? "Due now" : "Active",
-            bg: isDue ? "#fee2e2" : "#dcfce7",
-            color: isDue ? "#dc2626" : "#15803d",
-          },
-          {
-            label: item.notifyEmail ? "Email" : "In-app",
-            bg: "#e6faff",
-            color: "#00377f",
-          },
-        ],
-      };
-    },
-    [formatDateLabel, formatTime],
-  );
+    return {
+      ...item,
+      id: item._id,
+      rawTime: item.time,
+      desc: item.notes || "",
+      done: false,
+      due: isDue,
+      time: `${formatDateLabel(item.date)}, ${formatTime(item.time)}`,
+      tags: [
+        !isDue && {
+          label: "Active",
+          bg: "#e6faff",
+          color: "#00377f",
+        },
+        {
+          label: item.notifyEmail ? "Email" : "In-app",
+          bg: "#e6faff",
+          color: "#00377f",
+        },
+      ].filter(Boolean),
+    };
+  }, [formatDateLabel, formatTime]);
 
   // Load reminders list for the logged-in user.
   const loadReminders = useCallback(async () => {
@@ -125,9 +120,7 @@ const Reminders = () => {
       setIsLoading(true);
       setErrorMsg("");
       const res = await reminderAPI.getReminders(userId);
-      const list = Array.isArray(res.data)
-        ? res.data.map(mapReminderForUI)
-        : [];
+      const list = Array.isArray(res.data) ? res.data.map(mapReminderForUI) : [];
       setReminders(list);
     } catch (err) {
       setErrorMsg(err.response?.data?.message || "Failed to fetch reminders.");
@@ -151,23 +144,11 @@ const Reminders = () => {
       const payload = res?.data || {};
 
       setWeatherData({
-        city:
-          payload?.location?.city ||
-          payload?.location?.name ||
-          "Location unavailable",
+        city: payload?.location?.city || payload?.location?.name || "Location unavailable",
         country: payload?.location?.country || "",
-        tempC:
-          typeof payload?.weather?.tempC === "number"
-            ? payload.weather.tempC
-            : null,
-        condition:
-          payload?.weather?.description ||
-          payload?.weather?.condition ||
-          "Weather unavailable",
-        feelsLike:
-          typeof payload?.weather?.feelsLike === "number"
-            ? payload.weather.feelsLike
-            : null,
+        tempC: typeof payload?.weather?.tempC === "number" ? payload.weather.tempC : null,
+        condition: payload?.weather?.description || payload?.weather?.condition || "Weather unavailable",
+        feelsLike: typeof payload?.weather?.feelsLike === "number" ? payload.weather.feelsLike : null,
         isLive: Boolean(payload?.isLive),
         locationName: payload?.location?.name || "",
       });
@@ -179,38 +160,10 @@ const Reminders = () => {
     }
   }, [getUserId]);
 
-  // Refresh weather every minute.
+  // Load weather once on page load.
   useEffect(() => {
     loadCurrentWeather();
-    const intervalId = setInterval(loadCurrentWeather, 60000);
-    return () => clearInterval(intervalId);
   }, [loadCurrentWeather]);
-
-  // Load user notification count for stat card.
-  const loadNotificationCount = useCallback(async () => {
-    const userId = getUserId();
-    if (!userId) return;
-
-    try {
-      const res = await notificationAPI.getUserNotifications(userId);
-      const total =
-        typeof res?.data?.count === "number"
-          ? res.data.count
-          : Array.isArray(res?.data?.data)
-            ? res.data.data.length
-            : 0;
-      setNotificationCount(total);
-    } catch {
-      setNotificationCount(0);
-    }
-  }, [getUserId]);
-
-  // Refresh notification count every minute.
-  useEffect(() => {
-    loadNotificationCount();
-    const intervalId = setInterval(loadNotificationCount, 60000);
-    return () => clearInterval(intervalId);
-  }, [loadNotificationCount]);
 
   // Create a new reminder and refresh list.
   const handleCreateReminder = async (payload) => {
@@ -223,19 +176,11 @@ const Reminders = () => {
     try {
       setIsSaving(true);
       await reminderAPI.createReminder({ ...payload, userId });
-      Swal.fire({
-        icon: "success",
-        title: "Reminder created",
-        timer: 1500,
-        showConfirmButton: false,
-      });
+      Swal.fire({ icon: "success", title: "Reminder created", timer: 1500, showConfirmButton: false });
       await loadReminders();
       return true;
     } catch (err) {
-      Swal.fire({
-        icon: "error",
-        title: err.response?.data?.message || "Create failed",
-      });
+      Swal.fire({ icon: "error", title: err.response?.data?.message || "Create failed" });
       return false;
     } finally {
       setIsSaving(false);
@@ -253,19 +198,11 @@ const Reminders = () => {
     try {
       setIsSaving(true);
       await reminderAPI.updateReminder(id, payload);
-      Swal.fire({
-        icon: "success",
-        title: "Reminder updated",
-        timer: 1500,
-        showConfirmButton: false,
-      });
+      Swal.fire({ icon: "success", title: "Reminder updated", timer: 1500, showConfirmButton: false });
       await loadReminders();
       return true;
     } catch (err) {
-      Swal.fire({
-        icon: "error",
-        title: err.response?.data?.message || "Update failed",
-      });
+      Swal.fire({ icon: "error", title: err.response?.data?.message || "Update failed" });
       return false;
     } finally {
       setIsSaving(false);
@@ -288,47 +225,46 @@ const Reminders = () => {
 
     try {
       await reminderAPI.deleteReminder(id);
-      Swal.fire({
-        icon: "success",
-        title: "Reminder deleted",
-        timer: 1400,
-        showConfirmButton: false,
-      });
+      Swal.fire({ icon: "success", title: "Reminder deleted", timer: 1400, showConfirmButton: false });
       await loadReminders();
     } catch (err) {
-      Swal.fire({
-        icon: "error",
-        title: err.response?.data?.message || "Delete failed",
-      });
+      Swal.fire({ icon: "error", title: err.response?.data?.message || "Delete failed" });
     }
   };
 
   // Apply selected tab filter to reminders list.
   const filteredReminders = useMemo(() => {
-    if (activeFilter === "active")
-      return reminders.filter((item) => !item.done);
+    if (activeFilter === "active") return reminders.filter((item) => !item.done);
     if (activeFilter === "done") return reminders.filter((item) => item.done);
     return reminders;
   }, [activeFilter, reminders]);
 
-  const Active = reminders.filter((item) => !item.done).length;
+  const Active = reminders.filter((item) => !item.due).length;
   const NotComplete = reminders.filter((item) => item.due && !item.done).length;
 
-  // Convert counts to visible progress bar percentage.
-  const toFillPct = useCallback(
-    (count) => {
-      if (!reminders.length || count <= 0) return "0%";
-      const rawPct = Math.round((count / reminders.length) * 100);
-      const visiblePct = Math.max(rawPct, 8);
-      return `${Math.min(visiblePct, 100)}%`;
+  const stats = useMemo(() => ([
+    {
+      label: "All reminders",
+      val: String(reminders.length),
+      sub: "In your list",
+      filled: true,
     },
-    [reminders.length],
-  );
+    {
+      label: "Due now",
+      val: String(NotComplete),
+      sub: "Need attention",
+      filled: false,
+    },
+    {
+      label: "Active reminders",
+      val: String(Active),
+      sub: "Currently running",
+      filled: false,
+    },
+  ]), [Active, NotComplete, reminders.length]);
 
   // Quick weather condition check for rain trigger card.
-  const isRainNow = /rain|drizzle|thunder|shower/i.test(
-    weatherData.condition || "",
-  );
+  const isRainNow = /rain|drizzle|thunder|shower/i.test(weatherData.condition || "");
 
   // Build latest due reminder steps for rain trigger panel.
   const rainTriggerSteps = useMemo(() => {
@@ -336,13 +272,8 @@ const Reminders = () => {
 
     return reminders
       .map((item) => {
-        const scheduledAt = new Date(
-          `${item.date}T${item.rawTime || "00:00"}:00`,
-        );
-        if (
-          Number.isNaN(scheduledAt.getTime()) ||
-          scheduledAt.getTime() > now
-        ) {
+        const scheduledAt = new Date(`${item.date}T${item.rawTime || "00:00"}:00`);
+        if (Number.isNaN(scheduledAt.getTime()) || scheduledAt.getTime() > now) {
           return null;
         }
 
@@ -366,36 +297,12 @@ const Reminders = () => {
   }, [reminders, isRainNow]);
 
   return (
-    <div className="space-y-5 px-10 py-6 ">
-      {/*Header */}
-      <div>
-        <h1 className="text-[22px] font-bold text-[#1C1C1C] tracking-tight leading-tight">
-          Reminders
-        </h1>
-        <p className="text-sm text-[#1C1C1C] opacity-60 mt-2">
-          Stay ahead of maintenance and audits.
-        </p>
-      </div>
+    <div className="space-y-5 p-2 md:p-3">
       {/* Top stat cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 md:gap-4">
-        <StatCard
-          value={String(Active).padStart(2, "0")}
-          label="Active reminders"
-          fillPct={toFillPct(Active)}
-          color="#2695eb"
-        />
-        <StatCard
-          value={String(NotComplete).padStart(2, "0")}
-          label="Completed"
-          fillPct={toFillPct(NotComplete)}
-          color="#16a34a"
-        />
-        <StatCard
-          value={String(notificationCount).padStart(2, "0")}
-          label="Notifications"
-          fillPct={toFillPct(notificationCount)}
-          color="#64748b"
-        />
+        {stats.map((stat, i) => (
+          <StatCard key={i} {...stat} />
+        ))}
       </div>
 
       {/* Main layout: reminders list + right sidebar widgets */}
@@ -411,16 +318,12 @@ const Reminders = () => {
           </div>
 
           <div className="flex items-center justify-between gap-3">
-            <h3 className="text-[16px] tracking-[0.18em] text-[#64748b] uppercase font-semibold">
-              All reminders
-            </h3>
+            <h3 className="text-[16px] tracking-[0.18em] text-[#64748b] uppercase font-semibold">All reminders</h3>
             <div className="bg-[#f1f5f9] border border-slate-200 rounded-xl p-1 flex items-center gap-1">
               <button
                 onClick={() => setActiveFilter("all")}
                 className={`px-3 py-1 rounded-lg text-xs font-medium transition-colors ${
-                  activeFilter === "all"
-                    ? "bg-[#00377f] text-white"
-                    : "text-slate-600 hover:bg-white"
+                  activeFilter === "all" ? "bg-[#00377f] text-white" : "text-slate-600 hover:bg-white"
                 }`}
               >
                 All
@@ -428,9 +331,7 @@ const Reminders = () => {
               <button
                 onClick={() => setActiveFilter("active")}
                 className={`px-3 py-1 rounded-lg text-xs font-medium transition-colors ${
-                  activeFilter === "active"
-                    ? "bg-[#00377f] text-white"
-                    : "text-slate-600 hover:bg-white"
+                  activeFilter === "active" ? "bg-[#00377f] text-white" : "text-slate-600 hover:bg-white"
                 }`}
               >
                 Active
@@ -438,9 +339,7 @@ const Reminders = () => {
               <button
                 onClick={() => setActiveFilter("done")}
                 className={`px-3 py-1 rounded-lg text-xs font-medium transition-colors ${
-                  activeFilter === "done"
-                    ? "bg-[#00377f] text-white"
-                    : "text-slate-600 hover:bg-white"
+                  activeFilter === "done" ? "bg-[#00377f] text-white" : "text-slate-600 hover:bg-white"
                 }`}
               >
                 Done
@@ -448,16 +347,10 @@ const Reminders = () => {
             </div>
           </div>
 
-          {isLoading && (
-            <div className="text-sm text-slate-500">Loading reminders...</div>
-          )}
-          {!isLoading && errorMsg && (
-            <div className="text-sm text-red-600">{errorMsg}</div>
-          )}
+          {isLoading && <div className="text-sm text-slate-500">Loading reminders...</div>}
+          {!isLoading && errorMsg && <div className="text-sm text-red-600">{errorMsg}</div>}
           {!isLoading && !errorMsg && filteredReminders.length === 0 && (
-            <div className="text-sm text-slate-500 bg-white border border-slate-200 rounded-xl p-4">
-              No reminders found.
-            </div>
+            <div className="text-sm text-slate-500 bg-white border border-slate-200 rounded-xl p-4">No reminders found.</div>
           )}
 
           {!isLoading && !errorMsg && filteredReminders.length > 0 && (
@@ -483,7 +376,9 @@ const Reminders = () => {
             feelsLike={weatherData.feelsLike}
             isLive={weatherData.isLive}
           />
-          <RainTrigger steps={rainTriggerSteps} />
+          <RainTrigger
+            steps={rainTriggerSteps}
+          />
           <CalendarView reminders={reminders} onDateSelect={() => {}} />
         </aside>
       </div>
@@ -512,9 +407,7 @@ const Reminders = () => {
         </>
       )}
 
-      {isSaving && (
-        <div className="text-sm text-slate-500">Saving changes...</div>
-      )}
+      {isSaving && <div className="text-sm text-slate-500">Saving changes...</div>}
     </div>
   );
 };
