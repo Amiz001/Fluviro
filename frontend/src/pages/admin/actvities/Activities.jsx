@@ -113,7 +113,7 @@ function DetailModal({ activity, onClose }) {
   const reuse = REUSE_META[activity.reusability_status] || REUSE_META.not_reusable;
 
   return (
-    <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-[200] p-4 mo">
+    <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-[200] p-4 mo">
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md mb overflow-hidden">
 
         {/* Header */}
@@ -172,7 +172,7 @@ function DetailModal({ activity, onClose }) {
               {activity.methods.map((m, i) => (
                 <div key={i} className={`flex items-center justify-between px-4 py-3 method-row transition-colors ${i < activity.methods.length - 1 ? "border-b border-[#E6EAFF]" : ""}`}>
                   <div className="flex items-center gap-2.5">
-                    <div className="w-6 h-6 rounded-lg bg-[#E6EAFF] flex items-center justify-center">
+                    <div className="px-2 py-1 rounded-lg bg-[#E6EAFF] flex items-center justify-center">
                       <span className="text-[10px] font-bold text-[#2695EB]">{m.method_code}</span>
                     </div>
                     <span className="text-sm font-medium text-[#1C1C1C]">{m.label}</span>
@@ -202,7 +202,7 @@ function DetailModal({ activity, onClose }) {
 // DELETE CONFIRM MODAL
 function DeleteModal({ activity, onConfirm, onCancel, loading }) {
   return (
-    <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-[200] mo">
+    <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-[200] mo">
       <div className="bg-white rounded-2xl p-8 w-80 shadow-2xl text-center mb">
         <div className="w-14 h-14 rounded-full bg-red-100 flex items-center justify-center mx-auto mb-4 text-red-500">
           <Ico n="trash" size={22} />
@@ -297,7 +297,7 @@ function ActivityFormModal({ mode, existing, onClose, onSave }) {
   };
 
   return (
-    <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-[200] p-4 mo">
+    <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-[200] p-4 mo">
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-xl max-h-[92vh] flex flex-col mb">
 
         {/* Header */}

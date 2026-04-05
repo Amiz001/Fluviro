@@ -6,7 +6,7 @@ import AdminDashboard from "../pages/admin/_layout.jsx";
 const AdminRoutes = () => {
   return (
     <Routes>
-      <Route element={<ProtectedRoute allowedRoles={["user"]} />}>
+      <Route element={<ProtectedRoute allowedRoles={["admin"]} />}>
         <Route path="" element={<AdminDashboard />}>
           <Route path="dashboard" element={null} />
           <Route path="water-meter" element={null} />

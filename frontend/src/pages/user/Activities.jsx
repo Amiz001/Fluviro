@@ -336,7 +336,7 @@ function ActivityModal({mode, existing, onClose, onSave, refetch, activities}){
   const waterDisplay = form.is_custom ? null : (selMethod?.water_quantity ?? null);
 
   return (
-    <div className="fixed inset-0 z-50 bg-transparent  flex items-center justify-center p-4 mo">
+    <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4 mo">
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[92vh] flex flex-col mb">
 
         {/* Header */}

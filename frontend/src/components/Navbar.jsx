@@ -5,6 +5,7 @@ import ProfileDropdown from './ProfileDropdown.jsx'
 import NotifDropdown from './NotifDropdown.jsx'
 import Toast from './Toast.jsx'
 import { Ico } from './Icons.jsx'
+import LogoutModal from '../components/LogoutModal.jsx'
 
 
 export default function Navbar({ user, notifs, setNotifs, onToggle, onSearch }) {
@@ -19,7 +20,7 @@ export default function Navbar({ user, notifs, setNotifs, onToggle, onSearch }) 
 
   return (
     <>
-      <header className="h-16 bg-white border-b border-[#E6EAFF] flex items-center px-6 gap-3 sticky top-0 z-0 flex-shrink-0">
+      <header className="h-16 bg-white border-b border-[#E6EAFF] flex items-center px-6 gap-3 sticky top-0 z-40 flex-shrink-0">
         <button onClick={onToggle} className="text-gray-400 hover:text-[#00377F] transition-colors p-1 rounded-lg hover:bg-[#E6EAFF]">
           <Ico n="menu" size={20}/>
         </button>
