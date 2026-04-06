@@ -3,6 +3,7 @@ import { Ico } from './Icons.jsx'
 
 const NAV = [
   { id:"dashboard",  label:"Dashboard",   icon:"dashboard" },
+  { id:"leaderboard",  label:"Leaderboard",   icon:"leaderboard" },
   {
     id:"usage",
     label:"Usage",

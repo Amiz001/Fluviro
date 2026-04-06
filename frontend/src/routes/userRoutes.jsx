@@ -2,6 +2,7 @@ import { Routes, Route } from "react-router-dom";
 import { Navigate } from "react-router-dom";
 import ProtectedRoute from "./ProtectedRoute";
 import DashboardLayout from "../pages/user/_layout";
+import Profile from '../pages/user/profile'
 
 //Water usage imports
 import UsageScreen from "../pages/user/WaterUsage/UsageScreen";
@@ -21,6 +22,8 @@ const UserRoutes = () => {
           <Route path="quality-analytics" element={null} />
           <Route path="quality-activities" element={null} />
           <Route path="reminders" element={null} />
+          <Route path="leaderboard" element={null} />
+          <Route path="profile" element={null} />
 
           {/*Water Usage Screens*/}
           <Route path="usage" element={<UsageScreen />} />

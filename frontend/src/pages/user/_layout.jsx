@@ -2,13 +2,13 @@ import { useState, useCallback, useEffect } from "react";
 import { useAuth } from "../../hooks/useAuth.js";
 import { useNavigate, useLocation } from "react-router-dom";
 import { notificationAPI } from "../../services/api.js";
-import { jwtDecode } from "jwt-decode";
 
 import Activities from "./WaterQuality/Activities.jsx";
 import Analytics from "./WaterQuality/Analytics.jsx";
 import Dashboard from "./Dashboard.jsx";
 import Reminders from "./Reminder/Reminders.jsx";
-import Reports from "./Reports.jsx";
+import Leaderboard from "./Leaderboard.jsx"
+import Profile from "../user/profile.jsx"
 
 import UsageScreen from "./WaterUsage/UsageScreen.jsx";
 import UsagePatternScreen from "./WaterUsage/UsagePatternScreen.jsx";
@@ -45,6 +45,7 @@ const GlobalStyle = () => (
 
 const PAGE_COMPS = {
   dashboard: Dashboard,
+  leaderboard: Leaderboard,
   usage: UsageScreen,
   "all-readings": AllReadingsScreen,
   "usage-pattern": UsagePatternScreen,
@@ -53,43 +54,8 @@ const PAGE_COMPS = {
   "quality-analytics": Analytics,
   "quality-activities": Activities,
   reminders: Reminders,
-  reports: Reports,
+  profile: Profile,
 };
-
-const NOTIFS_INIT = [
-  {
-    id: 1,
-    title: "High Usage Alert",
-    msg: "Zone 3 exceeded daily limit by 23%",
-    time: "2 min ago",
-    read: false,
-    type: "alert",
-  },
-  {
-    id: 2,
-    title: "Maintenance Due",
-    msg: "Filter replacement needed in Sector B",
-    time: "1 hr ago",
-    read: false,
-    type: "info",
-  },
-  {
-    id: 3,
-    title: "Report Ready",
-    msg: "Weekly conservation report generated",
-    time: "3 hrs ago",
-    read: true,
-    type: "success",
-  },
-  {
-    id: 4,
-    title: "Leak Detected",
-    msg: "Pressure anomaly in District 7 line",
-    time: "5 hrs ago",
-    read: false,
-    type: "alert",
-  },
-];
 
 const typeMap = {
   reminder: "info",

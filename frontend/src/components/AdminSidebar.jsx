@@ -3,12 +3,7 @@ import { Ico } from "./Icons.jsx";
 
 const NAV = [
   { id: "dashboard", label: "Dashboard", icon: "dashboard" },
-  {
-    id: "users",
-    label: "Users",
-    icon: "droplet",
-    children: [{ id: "all-users", label: "User info" }],
-  },
+  { id: "users", label: "User Management", icon: "user" },
   {
     id: "Water Usage",
     label: "Water Meter",

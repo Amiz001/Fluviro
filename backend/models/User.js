@@ -4,9 +4,9 @@ const UserSchema = new mongoose.Schema(
   {
     fname: { type: String, required: true },
     lname: { type: String },
-    age: { type: Number, required: true },
-    no_of_family: { type: Number, required: true },
-    location: { type: String },
+    age: { type: Number, required: false},
+    no_of_family: { type: Number, required: false },
+    location: { type: String, required: false },
     email: { type: String, required: true, unique: true },
     password: { type: String, required: true },
     role: { type: String, enum: ["user", "admin"], default: "user" },
@@ -16,9 +16,13 @@ const UserSchema = new mongoose.Schema(
     verificationCodeExpires: { type: Date },
     resetPasswordCode: { type: String },
     resetPasswordCodeExpires: { type: Date },
+    passwordChangedAt: {
+    type: Date,
+    default: Date.now
+  },
   },
   { timestamps: true }
 );
 
-const User = mongoose.model("User", UserSchema);
+const User = mongoose.models.User || mongoose.model("User", UserSchema);
 export default User;

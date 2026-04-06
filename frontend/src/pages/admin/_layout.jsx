@@ -7,6 +7,8 @@ import MeterManagementScreen from "./MeterManagementScreen.jsx";
 import RateManagementScreen from "./RateManagementScreen.jsx";
 import MeterReadingsScreen from "./MeterReadingsScreen.jsx";
 import Activities from './actvities/Activities.jsx'
+import UserManagement from './UserManagement.jsx'
+import Profile from '../user/profile.jsx'
 
 import { Ico } from "../../components/Icons.jsx";
 import Sidebar from "../../components/AdminSidebar.jsx";
@@ -37,12 +39,14 @@ const GlobalStyle = () => (
 
 const PAGE_COMPS = {
   dashboard: Dashboard,
+  users: UserManagement,
   "water-meter": MeterManagementScreen,
   "usage-overview": MeterManagementScreen,
   "usage-monthly": RateManagementScreen,
   "rate-management": RateManagementScreen,
   "meter-readings": MeterReadingsScreen,
-  activities: Activities
+  activities: Activities,
+  profile: Profile,
 };
 
 const NOTIFS_INIT = [

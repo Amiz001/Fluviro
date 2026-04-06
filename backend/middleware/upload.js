@@ -4,11 +4,15 @@ import cloudinary from "../config/cloudinary.js";
 
 const storage = new CloudinaryStorage({
   cloudinary: cloudinary,
-  params: (req, file) => ({
+  params: (req, file) => {
+  const params = {
     folder: "user_profiles",
-    allowed_formats: ["jpg", "png", "jpeg"],
-    public_id: `${file.fieldname}-${Date.now()}`, 
-  }),
+    allowed_formats: "jpg,png,jpeg",
+    public_id: `${file.fieldname}-${Date.now()}`,
+  };
+
+  return params;
+},
 });
 
 const upload = multer({ storage });
