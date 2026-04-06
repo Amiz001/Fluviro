@@ -1,4 +1,8 @@
-import Users from "../models/Users.js";
+import Users from "../models/User.js";
+import UsageLimit from "../models/UsageLimit.js";
+//import WaterBill from "../models/WaterBill.js";
+import MeterReading from "../models/MeterReading.js";
+
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import cloudinary from "../config/cloudinary.js";
@@ -37,7 +41,10 @@ const createTransporter = async () => {
 // REGISTER USER
 export const registerUser = async (req, res) => {
   try {
-    const { fname, lname, age, no_of_family, location, email, password, role } = req.body;
+    const { name, email, password, role } = req.body;
+
+      const fname = name?.split(" ")[0] || "";
+      const lname = name?.split(" ").slice(1).join(" ") || "";
 
     const existingUser = await Users.findOne({ email });
     if (existingUser)
@@ -64,9 +71,9 @@ export const registerUser = async (req, res) => {
     const user = new Users({
       fname,
       lname,
-      age,
-      no_of_family,
-      location,
+      age: null,
+      no_of_family: null,
+      location:"",
       email,
       password: hashedPassword,
       profilePhoto,
@@ -78,13 +85,20 @@ export const registerUser = async (req, res) => {
 
     await user.save();
 
-    const transporter = await createTransporter();
-    await transporter.sendMail({
-      from: `"Park Bay" <${process.env.EMAIL_USER}>`,
-      to: email,
-      subject: "Verify your email",
-      text: `Hi ${fname},\n\nYour verification code is: ${verificationCode}\nThis code will expire in 10 minutes.`,
-    });
+    await user.save();
+
+
+try {
+  const transporter = await createTransporter();
+  await transporter.sendMail({
+    from: `"Verification" <${process.env.EMAIL_USER}>`,
+    to: email,
+    subject: "Verify your email",
+    text: `Hi ${fname},\n\nYour verification code is: ${verificationCode}\nThis code will expire in 10 minutes.`,
+  });
+} catch (emailErr) {
+  console.error("Email Error:", emailErr.message);
+}
 
     res.status(201).json({
       message: "User registered successfully!",
@@ -157,6 +171,103 @@ export const validateUser = async (req, res) => {
   }
 };
 
+//FORGOT PASSWORD
+
+export const forgotPassword = async (req, res) => {
+  try {
+    const { email } = req.body;
+    const user = await Users.findOne({ email });
+    if (!user) return res.status(404).json({ message: "User not found!" });
+
+    const resetCode = Math.floor(100000 + Math.random() * 900000).toString();
+    user.resetPasswordCode = resetCode;
+    user.resetPasswordCodeExpires = Date.now() + 10 * 60 * 1000;
+    await user.save();
+
+    const transporter = await createTransporter();
+    await transporter.sendMail({
+      from: `"Park Bay" <${process.env.EMAIL_USER}>`,
+      to: email,
+      subject: "Password Reset Code",
+      text: `Your password reset code is ${resetCode}`,
+    });
+
+    res.json({ message: "Reset code sent to email" });
+  } catch (err) {
+  console.error("FORGOT PASSWORD ERROR:", err); // 👈 ADD THIS
+  res.status(500).json({ message: err.message }); // 👈 show actual error
+}
+};
+
+//RESET PASSWORD
+export const resetPassword = async (req, res) => {
+  try {
+    const { email, code, newPassword } = req.body;
+    const user = await Users.findOne({
+      email,
+      resetPasswordCode: code,
+      resetPasswordCodeExpires: { $gt: Date.now() },
+    });
+
+    if (!user) return res.status(400).json({ message: "Invalid or expired code!" });
+
+    user.password = await bcrypt.hash(newPassword, 10);
+    user.resetPasswordCode = undefined;
+    user.resetPasswordCodeExpires = undefined;
+    await user.save();
+
+    res.json({ message: "Password reset successful!" });
+  } catch (err) {
+    res.status(500).json({ message: "Server error!" });
+  }
+};
+
+// UPDATE PROFILE
+export const updateProfile = async (req, res) => {
+  try {
+    const userId = req.user.id; // use token info
+    const updates = req.body;
+    if (updates.password) updates.password = await bcrypt.hash(updates.password, 10);
+
+    const updatedUser = await Users.findByIdAndUpdate(userId, updates, { new: true });
+    res.json({ message: "Profile updated!", user: updatedUser });
+  } catch (err) {
+    res.status(500).json({ message: "Server error!" });
+  }
+};
+
+// UPDATE PROFILE IMAGE
+export const updateProfileImage = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    console.log("req.file:", JSON.stringify(req.file, null, 2));
+
+    console.log("=== updateProfileImage called ===");
+    console.log("userId:", userId);
+    console.log("req.file:", req.file);   // if this is undefined, multer isn't receiving the file
+
+    if (!req.file) {
+      return res.status(400).json({ message: "No image provided" });
+    }
+
+    const user = await Users.findById(userId);
+    if (!user) return res.status(404).json({ message: "User not found" });
+
+    // multer-storage-cloudinary puts the Cloudinary URL in req.file.path
+    const cloudinaryUrl = req.file.path;
+    console.log("Cloudinary URL:", cloudinaryUrl);
+
+    user.profilePhoto = cloudinaryUrl;
+    await user.save();
+
+    console.log("Saved profilePhoto:", user.profilePhoto);
+
+    res.json({ message: "Profile image updated!", user });
+  } catch (err) {
+    console.error("updateProfileImage error:", err);
+    res.status(500).json({ message: "Server error!" });
+  }
+};
 
 // GET USER BY EMAIL
 export const getUserByEmail = async (req, res) => {
@@ -265,5 +376,130 @@ export const deleteUser = async (req, res) => {
     res.json({ message: "User deleted successfully" });
   } catch (err) {
     res.status(500).json({ message: "Server error!" });
+  }
+};
+
+//leaderboard
+
+export const getLeaderboard = async (req, res) => {
+  
+
+  try {
+
+   console.log("Leaderboard Hit");
+    const users = await Users.find();
+    console.log("Users count:", users.length);
+
+    const leaderboard = await Promise.all(
+      users.map(async (user) => {
+        try {
+          const latestReading = await MeterReading.findOne({
+            userId: user._id,
+          }).sort({ timeStamp: -1 });
+
+          //if (!latestReading) return null;
+          if (!latestReading) {
+             console.log("No reading for user:", user._id);
+             return null;
+          }
+
+
+          const limitData = await UsageLimit.findOne({
+            userId: user._id,
+            
+          });
+
+          //if (!limitData) return null;
+
+          if (!limitData) {
+            console.log("No limit for user:", user._id);
+            return null;
+          }
+
+          //const usage = Number(latestReading.reading) || 0;
+          //const savings = limitData.limit - usage;
+
+          const usage = latestReading ? Number(latestReading.reading) : 0;
+          const limit = limitData ? Number(limitData.limit) : 0;
+
+          const savings = limit - usage;
+
+          return {
+  userId: user._id,
+  name: `${user.fname} ${user.lname}`,
+  savings: savings > 0 ? savings : 0,
+};
+        } catch (err) {
+          console.error(`Error for user ${user.email}:`, err);
+          return null;
+        }
+      })
+    );
+
+    const top5 = leaderboard
+      .filter((u) => u !== null)
+      .sort((a, b) => b.savings - a.savings)
+      .slice(0, 5);
+
+    res.status(200).json(top5);
+  } catch (error) {
+    console.error("Leaderboard Main Error:", error);
+    res.status(500).json({
+      message: "Error generating leaderboard",
+      error: error.message,
+    });
+  }
+};
+
+// GET CURRENT USER SAVING
+export const getMySaving = async (req, res) => {
+  try {
+    const userId = req.user.id;
+
+    const latestReading = await MeterReading.findOne({ userId }).sort({ timeStamp: -1 });
+    const limitData = await UsageLimit.findOne({ userId });
+
+    const usage = latestReading ? Number(latestReading.reading) : 0;
+    const limit = limitData ? Number(limitData.limit) : 0;
+
+    const savings = limit - usage;
+
+    res.json({
+      usage,
+      limit,
+      savings: savings > 0 ? savings : 0
+    });
+
+  } catch (err) {
+    res.status(500).json({ message: "Error fetching saving" });
+  }
+};
+
+//change password
+export const changePassword = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const { currentPassword, newPassword } = req.body;
+
+    const user = await Users.findById(userId);
+    if (!user)
+      return res.status(404).json({ message: "User not found" });
+
+    // check current password
+    const isMatch = await bcrypt.compare(currentPassword, user.password);
+    if (!isMatch)
+      return res.status(400).json({ message: "Current password is incorrect" });
+
+    // update password
+    user.password = await bcrypt.hash(newPassword, 10);
+
+    user.passwordChangedAt = Date.now();
+
+    await user.save();
+
+    res.json({ message: "Password updated successfully" });
+
+  } catch (err) {
+    res.status(500).json({ message: "Server error" });
   }
 };
