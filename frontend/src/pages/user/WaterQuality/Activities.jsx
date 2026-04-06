@@ -1,8 +1,8 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
-import { userAPI } from '../../services/api'
-import { useAuth } from '../../hooks/useAuth'
-import { Ico, IcoMaterial } from '../../components/Icons'
-import Toast from '../../components/Toast'
+import { userAPI } from '../../../services/api'
+import { useAuth } from '../../../hooks/useAuth'
+import { Ico, IcoMaterial } from '../../../components/Icons'
+import Toast from '../../../components/Toast'
 
 const PageStyle = () => (
   <style>{`

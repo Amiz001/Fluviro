@@ -1,13 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import CalendarView from "../../components/reminder/CalendarView";
-import CurrentWeatherCard from "../../components/reminder/CurrentWeatherCard";
-import RainTrigger from "../../components/reminder/RainTrigger";
-import ReminderAdd from "../../components/reminder/ReminderAdd";
-import ReminderCard from "../../components/reminder/ReminderCard";
-import ReminderEdit from "../../components/reminder/ReminderEdit";
-import StatCard from "../../components/reminder/StatCard";
-import { reminderAPI } from "../../services/api";
-import { useAuth } from "../../hooks/useAuth";
+import CalendarView from "../../../components/reminder/CalendarView";
+import CurrentWeatherCard from "../../../components/reminder/CurrentWeatherCard";
+import RainTrigger from "../../../components/reminder/RainTrigger";
+import ReminderAdd from "../../../components/reminder/ReminderAdd";
+import ReminderCard from "../../../components/reminder/ReminderCard";
+import ReminderEdit from "../../../components/reminder/ReminderEdit";
+import StatCard from "../../../components/reminder/StatCard";
+import { reminderAPI } from "../../../services/api";
+import { useAuth } from "../../../hooks/useAuth";
 import { jwtDecode } from "jwt-decode";
 import Swal from "sweetalert2";
 
@@ -297,7 +297,15 @@ const Reminders = () => {
   }, [reminders, isRainNow]);
 
   return (
-    <div className="space-y-5 p-2 md:p-3">
+    <div className="space-y-5 p-7">
+
+      <div className="flex items-start justify-between mb-8 px-2">
+        <div>
+        <h1 className="text-[22px] font-extrabold text-[#1C1C1C] tracking-tight"> Reminders </h1>
+        <p className="text-sm text-gray-400 mt-0.5">Schedule and manage your activity reminders</p>
+        </div>    
+      </div> 
+
       {/* Top stat cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 md:gap-4">
         {stats.map((stat, i) => (

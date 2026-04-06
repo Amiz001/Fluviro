@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { adminAPI } from "../../services/api";
+import { adminAPI } from "../../services/api.js";
 import WaterUsageHeatmap from "../../components/HeatMap.jsx";
 
 const STATUS_OPTIONS = ["active", "inactive", "maintenance"];

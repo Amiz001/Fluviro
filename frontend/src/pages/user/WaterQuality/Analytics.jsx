@@ -4,9 +4,9 @@ import {
   PieChart, Pie, Cell, Tooltip, XAxis, YAxis,
   CartesianGrid, ResponsiveContainer, Legend
 } from "recharts";
-import { useAuth } from "../../hooks/useAuth";
-import { userAPI, qualityAPI } from "../../services/api";
-import { Ico } from '../../components/Icons'
+import { useAuth } from "../../../hooks/useAuth";
+import { userAPI, qualityAPI } from "../../../services/api";
+import { Ico } from '../../../components/Icons'
 
 // STYLES
 const PageStyle = () => (

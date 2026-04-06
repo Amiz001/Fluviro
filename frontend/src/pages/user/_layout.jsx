@@ -4,10 +4,10 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { notificationAPI } from "../../services/api.js";
 import { jwtDecode } from "jwt-decode";
 
-import Activities from "./Activities.jsx";
-import Analytics from "./Analytics.jsx";
+import Activities from "./WaterQuality/Activities.jsx";
+import Analytics from "./WaterQuality/Analytics.jsx";
 import Dashboard from "./Dashboard.jsx";
-import Reminders from "./Reminders.jsx";
+import Reminders from "./Reminder/Reminders.jsx";
 import Reports from "./Reports.jsx";
 
 import UsageScreen from "./WaterUsage/UsageScreen.jsx";
