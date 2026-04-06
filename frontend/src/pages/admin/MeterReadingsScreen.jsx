@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { adminAPI, userAPI } from "../../services/api";
+import { adminAPI, meterAPI } from "../../services/api";
 
 const EMPTY_FILTERS = {
   email: "",
@@ -39,7 +39,7 @@ const MeterReadingsScreen = () => {
       const [readingResponse, userResponse, meterResponse] = await Promise.all([
         adminAPI.getAllMeterReadings(),
         adminAPI.getAllUsers(),
-        userAPI.getAllWaterMeters(),
+        meterAPI.getAllWaterMeters(),
       ]);
       setReadings(readingResponse?.data || []);
       setUsers(userResponse?.data?.users || userResponse?.data || []);
@@ -137,7 +137,7 @@ const MeterReadingsScreen = () => {
     try {
       setIsSubmitting(true);
       setError("");
-      await userAPI.updateMeterReading(String(reading.userId), {
+      await adminAPI.updateMeterReadingAdmin(String(reading._id), {
         oldMeterName: reading.meterName,
         newMeterName: editForm.meterName,
         timeStamp: reading.timeStamp,
@@ -165,7 +165,7 @@ const MeterReadingsScreen = () => {
     try {
       setIsSubmitting(true);
       setError("");
-      await userAPI.deleteMeterReading(readingId);
+      await adminAPI.deleteMeterReadingAdmin(readingId);
       await fetchData();
     } catch (deleteError) {
       console.error("Failed to delete reading:", deleteError);
@@ -181,13 +181,15 @@ const MeterReadingsScreen = () => {
   return (
     <div className="space-y-5 p-7">
       <div className="flex items-start justify-between mb-8 px-2">
-          <div>
-            <h1 className="text-[22px] font-bold text-[#1C1C1C] tracking-tight">
-              Meter Readings
-            </h1>
-            <p className="text-sm text-gray-400 mt-0.5">View and manage all meter readings submitted by users</p>
-          </div>    
+        <div>
+          <h1 className="text-[22px] font-bold text-[#1C1C1C] tracking-tight">
+            Meter Readings
+          </h1>
+          <p className="text-sm text-gray-400 mt-0.5">
+            View and manage all meter readings submitted by users
+          </p>
         </div>
+      </div>
       <div className="bg-white rounded-2xl border border-[#E6FAFF] p-5">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div>

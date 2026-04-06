@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { userAPI } from "../../../services/api";
+import { billAPI, meterAPI  } from "../../../services/api";
 import { useAuth } from "../../../hooks/useAuth";
 import ExportPDF from "../../../services/ExportPDF";
 
@@ -52,7 +53,7 @@ export default function BillCalculationScreen() {
 
   const fetchWaterMeters = async () => {
     try {
-      const response = await userAPI.getWaterMeters(userId);
+      const response = await meterAPI.getWaterMeters(userId);
       const meters = response?.data?.waterMeters || [];
       setWaterMeters(meters);
       if (meters.length > 0 && !formData.meterName) {
@@ -69,7 +70,7 @@ export default function BillCalculationScreen() {
 
   const fetchWaterRates = async () => {
     try {
-      const response = await userAPI.getWaterRates();
+      const response = await billAPI.getWaterRates();
       setWaterRates(response?.data?.waterRates || []);
     } catch (err) {
       console.error("Failed to fetch water rates:", err);
@@ -93,7 +94,7 @@ export default function BillCalculationScreen() {
       // Send month explicitly to avoid timezone-based month rollback.
       const date = `${year}-${month}`;
 
-      const response = await userAPI.calculateBill(userId, {
+      const response = await billAPI.calculateBill(userId, {
         date,
         meterName: formData.meterName,
       });

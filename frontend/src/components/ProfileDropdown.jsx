@@ -15,11 +15,7 @@ export default function ProfileDropdown({ user, onLogout, onClose }) {
         <p className="text-sm font-bold text-[#1C1C1C]">{user.name}</p>
         <p className="text-xs text-gray-400">{user.email}</p>
       </div>
-      {["View Profile"].map(l=>(
-        <button key={l} className="dd-item flex items-center gap-2.5 w-full px-4 py-2.5 text-sm font-medium text-gray-600 transition-colors">
-          <Ico n={l==="View Profile"?"user":"settings"} size={15}/> {l}
-        </button>
-      ))}
+      
         <button onClick={() => {navigate('/user/profile')}} className="dd-item flex items-center gap-2.5 w-full px-4 py-2.5 text-sm font-medium text-gray-600 transition-colors">
           <Ico n="user" size={15}/> View Profile
         </button>

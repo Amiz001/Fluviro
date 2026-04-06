@@ -1,217 +1,758 @@
-import { useState, useEffect } from "react";
-import { Ico } from '../../components/Icons.jsx'
+import { useEffect, useState } from "react";
+import {
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+} from "recharts";
+import { reminderAPI, usageAPI, qualityAPI, userAPI } from "../../services/api";
+import { useAuth } from "../../hooks/useAuth";
+import { Ico } from "../../components/Icons";
 
-const WEEK = [
-  {d:"S",v:55},{d:"M",v:80},{d:"T",v:91,hi:true},{d:"W",v:70},{d:"T",v:62},{d:"F",v:48},{d:"S",v:40},
+const DASHBOARD_CARDS = [
+  {
+    title: "Total Units",
+    className: "bg-[#00377F] text-white",
+  },
+  {
+    title: "Estimated Bill",
+    className: "bg-white text-[#1C1C1C]",
+  },
+  {
+    title: "Household Water Quality",
+    className: "bg-white text-[#1C1C1C]",
+  },
+  {
+    title: "Points Earned",
+    className: "bg-white text-[#1C1C1C]",
+  },
 ];
 
-const TEAM = [
-  {id:1,name:"Alexandra Deff",      task:"Github Project Repository",                   status:"Completed",  ini:"AD",bg:"#fbcfe8"},
-  {id:2,name:"Edwin Adenike",        task:"Integrate User Authentication System",         status:"In Progress",ini:"EA",bg:"#6ee7b7"},
-  {id:3,name:"Isaac Oluwatemilorun", task:"Develop Search and Filter Functionality",      status:"Pending",    ini:"IO",bg:"#93c5fd"},
-  {id:4,name:"David Oshodi",         task:"Responsive Layout for Homepage",               status:"In Progress",ini:"DO",bg:"#fcd34d"},
-];
-const PROJECTS = [
-  {name:"Develop API Endpoints", due:"Nov 26, 2024", dot:"#2695EB"},
-  {name:"Onboarding Flow",       due:"Nov 28, 2024", dot:"#00377F"},
-  {name:"Build Dashboard",       due:"Nov 30, 2024", dot:"#38bdf8"},
-  {name:"Optimize Page Load",    due:"Dec 5, 2024",  dot:"#f59e0b"},
-  {name:"Cross-Browser Testing", due:"Dec 6, 2024",  dot:"#a78bfa"},
-];
+//For the bar chart
+const getEmptyMonthlyTrendData = () => {
+  const now = new Date();
 
-const statusBadge  = {Completed:"bg-blue-100 text-blue-700","In Progress":"bg-sky-100 text-sky-700",Pending:"bg-amber-100 text-amber-600"};
+  return Array.from({ length: 6 }, (_, index) => {
+    const date = new Date(now.getFullYear(), now.getMonth() - (5 - index), 1);
+    return {
+      month: date.toLocaleString("en-US", { month: "short" }),
+      usage: 0,
+    };
+  });
+};
 
-function TimeTracker() {
-  const [running, setRunning] = useState(true);
-  const [secs, setSecs] = useState(5048);
-  useEffect(()=>{
-    if (!running) return;
-    const id = setInterval(()=>setSecs(s=>s+1),1000);
-    return ()=>clearInterval(id);
-  },[running]);
-  const fmt = s => {
-    const h=String(Math.floor(s/3600)).padStart(2,"0");
-    const m=String(Math.floor((s%3600)/60)).padStart(2,"0");
-    const sc=String(s%60).padStart(2,"0");
-    return `${h}:${m}:${sc}`;
-  };
-  return (
-    <div className="col-span-3 rounded-2xl p-6 flex flex-col items-center justify-between gap-5"
-      style={{background:"linear-gradient(135deg,#001a40 0%,#00377F 70%,#003d8f 100%)"}}>
-      <h3 className="text-sm font-bold text-blue-200 self-start">Time Tracker</h3>
-      <span className="text-4xl font-bold text-white tracking-widest font-mono">{fmt(secs)}</span>
-      <div className="flex gap-3">
-        <button onClick={()=>setRunning(p=>!p)}
-          className="w-10 h-10 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center transition-colors">
-          {running
-            ? <svg width="16" height="16" viewBox="0 0 24 24" fill="white"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
-            : <svg width="16" height="16" viewBox="0 0 24 24" fill="white"><polygon points="5 3 19 12 5 21"/></svg>}
-        </button>
-        <button onClick={()=>{setRunning(false);setSecs(0);}}
-          className="w-10 h-10 rounded-full bg-red-500 hover:bg-red-400 flex items-center justify-center transition-colors">
-          <div className="w-4 h-4 rounded-sm bg-white"/>
-        </button>
-      </div>
-    </div>
-  );
-}
+const formatActivityDate = (dateValue) => {
+  if (!dateValue) return "-";
+  const date = new Date(dateValue);
+  if (Number.isNaN(date.getTime())) return "-";
+  return date.toLocaleString("en-US", {
+    day: "2-digit",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+  });
+};
+
+const formatReminderDate = (dateValue) => {
+  if (!dateValue) return "-";
+  const date = new Date(`${dateValue}T00:00:00`);
+  if (Number.isNaN(date.getTime())) return dateValue;
+  return date.toLocaleDateString("en-US", {
+    month: "short",
+    day: "2-digit",
+    year: "numeric",
+  });
+};
 
 export default function Dashboard() {
-  const max = Math.max(...WEEK.map(d=>d.v));
-  return (
-    <div className="flex flex-col gap-5 p-7">
+  const [totalUsage, setTotalUsage] = useState(0);
+  const [monthlyBill, setMonthlyBill] = useState(0);
+  const [qualityScore, setQualityScore] = useState(null);
+  const [qualityStatus, setQualityStatus] = useState("moderate");
+  const [billMonthLabel, setBillMonthLabel] = useState(
+    new Date().toLocaleString("en-US", { month: "long" }),
+  );
+  const [meterNames, setMeterNames] = useState([]);
+  const [monthlyTrend, setMonthlyTrend] = useState(getEmptyMonthlyTrendData());
+  const [recentActivities, setRecentActivities] = useState([]);
+  const [activitiesLoading, setActivitiesLoading] = useState(false);
+  const [reminders, setReminders] = useState([]);
+  const [remindersLoading, setRemindersLoading] = useState(false);
+  const { user, isAuthenticated, isInitializing } = useAuth();
 
-      {/* Row 1: 4 summary cards */}
+  useEffect(() => {
+    const loadSummary = async () => {
+      if (isInitializing || !isAuthenticated) {
+        return;
+      }
+
+      try {
+        const response = await usageAPI.getDashboardSummary();
+        const usage = response?.data?.usage;
+        const bill = response?.data?.bill;
+        setTotalUsage(
+          Number(usage?.totalUsage ?? usage?.totalUnitsUsedCurrentMonth ?? 0),
+        );
+        setMonthlyBill(
+          Number(bill?.amount ?? bill?.totalBillCurrentMonth ?? 0),
+        );
+        if (Number(bill?.month) >= 1 && Number(bill?.month) <= 12) {
+          const year = Number(bill?.year) || new Date().getFullYear();
+          setBillMonthLabel(
+            new Date(year, Number(bill.month) - 1, 1).toLocaleString("en-US", {
+              month: "long",
+            }),
+          );
+        } else {
+          setBillMonthLabel(
+            new Date().toLocaleString("en-US", { month: "long" }),
+          );
+        }
+
+        const trend = Array.isArray(usage?.monthlyTrend)
+          ? usage.monthlyTrend.map((item) => ({
+              month: item?.month || "",
+              usage: Number(item?.usage || 0),
+            }))
+          : [];
+        setMonthlyTrend(trend.length ? trend : getEmptyMonthlyTrendData());
+
+        const namesFromSummaries = Array.isArray(usage?.meterSummaries)
+          ? usage.meterSummaries
+              .filter((m) => Number(m?.readingCount || 0) > 0)
+              .map((m) => String(m?.meterName || "").trim())
+              .filter(Boolean)
+          : [];
+
+        const namesFromUsages = Array.isArray(usage?.meterUsages)
+          ? usage.meterUsages
+              .map((m) => String(m?.meterName || "").trim())
+              .filter(Boolean)
+          : [];
+
+        const names = namesFromSummaries.length
+          ? namesFromSummaries
+          : namesFromUsages;
+
+        setMeterNames([...new Set(names)]);
+
+        const userId = user?._id;
+        if (userId) {
+          try {
+            const qualityResponse = await qualityAPI.getLatestLog(userId);
+            const latest = qualityResponse?.data?.log;
+            const nextScore = Number(latest?.household_water_quality);
+
+            if (Number.isFinite(nextScore)) {
+              setQualityScore(Math.max(0, Math.min(nextScore, 10)));
+              setQualityStatus(String(latest?.status || "moderate"));
+            } else {
+              setQualityScore(null);
+              setQualityStatus("moderate");
+            }
+          } catch (qualityError) {
+            setQualityScore(null);
+            setQualityStatus("moderate");
+            console.error("Failed to fetch latest quality log:", qualityError);
+          }
+        } else {
+          setQualityScore(null);
+          setQualityStatus("moderate");
+        }
+      } catch (error) {
+        console.error("Failed to fetch dashboard summary:", error);
+        setTotalUsage(0);
+        setMonthlyBill(0);
+        setQualityScore(null);
+        setQualityStatus("moderate");
+        setBillMonthLabel(
+          new Date().toLocaleString("en-US", { month: "long" }),
+        );
+        setMeterNames([]);
+        setMonthlyTrend(getEmptyMonthlyTrendData());
+      }
+    };
+
+    loadSummary();
+  }, [isAuthenticated, isInitializing, user?._id]);
+
+  useEffect(() => {
+    const loadActivities = async () => {
+      if (isInitializing || !isAuthenticated || !user?._id) {
+        return;
+      }
+
+      setActivitiesLoading(true);
+      try {
+        const response = await userAPI.getUserActivities(user._id);
+        const items = Array.isArray(response?.data) ? response.data : [];
+        const recent = [...items]
+          .sort((a, b) => new Date(b?.date || 0) - new Date(a?.date || 0))
+          .slice(0, 8);
+        setRecentActivities(recent);
+      } catch (error) {
+        console.error("Failed to fetch user activities:", error);
+        setRecentActivities([]);
+      } finally {
+        setActivitiesLoading(false);
+      }
+    };
+
+    loadActivities();
+  }, [isAuthenticated, isInitializing, user?._id]);
+
+  useEffect(() => {
+    const loadReminders = async () => {
+      if (isInitializing || !isAuthenticated || !user?._id) {
+        return;
+      }
+
+      setRemindersLoading(true);
+      try {
+        const response = await reminderAPI.getReminders(user._id);
+        const items = Array.isArray(response?.data) ? response.data : [];
+        const recent = [...items]
+          .sort(
+            (a, b) =>
+              new Date(`${a?.date || ""}T${a?.time || "00:00"}:00`) -
+              new Date(`${b?.date || ""}T${b?.time || "00:00"}:00`),
+          )
+          .slice(0, 6);
+        setReminders(recent);
+      } catch (error) {
+        console.error("Failed to fetch reminders:", error);
+        setReminders([]);
+      } finally {
+        setRemindersLoading(false);
+      }
+    };
+
+    loadReminders();
+  }, [isAuthenticated, isInitializing, user?._id]);
+
+  const qualityMeta =
+    qualityStatus === "good"
+      ? { label: "Good", color: "#16a34a", bg: "#dcfce7", text: "#166534" }
+      : qualityStatus === "poor"
+        ? {
+            label: "Poor",
+            color: "#dc2626",
+            bg: "#fee2e2",
+            text: "#991b1b",
+          }
+        : {
+            label: "Moderate",
+            color: "#d97706",
+            bg: "#fef3c7",
+            text: "#92400e",
+          };
+
+  const gaugeRadius = 36;
+  const gaugeCenterX = 52;
+  const gaugeCenterY = 46;
+  const gaugeCircumference = Math.PI * gaugeRadius;
+  const gaugeDash =
+    qualityScore === null
+      ? 0
+      : gaugeCircumference * (Math.max(0, Math.min(qualityScore, 10)) / 10);
+
+  const getCategoryStyle = (category) => {
+    const value = String(category || "").toLowerCase();
+    if (value === "vehicle") {
+      return { chipBg: "#DBEAFE", chipText: "#1D4ED8", marker: "#3B82F6" };
+    }
+    if (value === "garden") {
+      return { chipBg: "#DCFCE7", chipText: "#166534", marker: "#22C55E" };
+    }
+    if (value === "household") {
+      return { chipBg: "#EDE9FE", chipText: "#5B21B6", marker: "#8B5CF6" };
+    }
+    if (value === "personal") {
+      return { chipBg: "#E0F2FE", chipText: "#0C4A6E", marker: "#06B6D4" };
+    }
+    if (value === "recreational") {
+      return { chipBg: "#FFEDD5", chipText: "#9A3412", marker: "#F97316" };
+    }
+    return { chipBg: "#E6EAFF", chipText: "#00377F", marker: "#2695EB" };
+  };
+
+  const getPollutionStyle = (pollution) => {
+    if (pollution < 3) {
+      return { bg: "#DCFCE7", text: "#166534", label: "Low" };
+    }
+    if (pollution < 6) {
+      return { bg: "#FEF3C7", text: "#92400E", label: "Medium" };
+    }
+    if (pollution < 8.5) {
+      return { bg: "#FFEDD5", text: "#9A3412", label: "High" };
+    }
+    return { bg: "#FEE2E2", text: "#991B1B", label: "Critical" };
+  };
+
+  const getReminderStyle = (index) => {
+    const palette = [
+      { bg: "#DBEAFE", text: "#1D4ED8", marker: "#3B82F6" },
+      { bg: "#DCFCE7", text: "#166534", marker: "#22C55E" },
+      { bg: "#EDE9FE", text: "#5B21B6", marker: "#8B5CF6" },
+      { bg: "#FFEDD5", text: "#9A3412", marker: "#F97316" },
+      { bg: "#FCE7F3", text: "#BE185D", marker: "#EC4899" },
+      { bg: "#E0F2FE", text: "#0C4A6E", marker: "#06B6D4" },
+    ];
+
+    return palette[index % palette.length];
+  };
+
+  const latestAiSuggestion = recentActivities.find(
+    (activity) => activity?.ecoFriendly_alternative?.suggestion,
+  );
+  const aiSuggestionText =
+    latestAiSuggestion?.ecoFriendly_alternative?.suggestion || "";
+  const aiSuggestionSource =
+    latestAiSuggestion?.activityId?.name || latestAiSuggestion?.name || "";
+
+  return (
+    <div className="flex flex-col gap-5 px-10 py-6">
       <div className="grid grid-cols-4 gap-4">
-        {[
-          {label:"Total Projects",  val:"24",sub:"Increased from last month",filled:true },
-          {label:"Ended Projects",  val:"10",sub:"Increased from last month",filled:false},
-          {label:"Running Projects",val:"12",sub:"Increased from last month",filled:false},
-          {label:"Pending Project", val:"2", sub:"On Discuss",               filled:false},
-        ].map((c,i)=>(
-          <div key={i} className={`rounded-2xl p-6 card-lift ${c.filled?"bg-[#00377F] text-white":"bg-white text-[#1C1C1C]"}`}>
-            <div className="flex items-center justify-between mb-4">
-              <span className={`text-sm font-semibold ${c.filled?"text-blue-200":"text-gray-500"}`}>{c.label}</span>
-              <button className={`w-8 h-8 rounded-full border flex items-center justify-center ${c.filled?"border-blue-400 text-blue-300":"border-gray-200 text-gray-400"}`}>
-                <Ico n="arrowOut" size={13}/>
-              </button>
-            </div>
-            <p className={`text-5xl font-bold tracking-tight mb-3 ${c.filled?"text-white":"text-[#1C1C1C]"}`}>{c.val}</p>
-            <div className="flex items-center gap-1.5">
-              <span className={`text-xs font-semibold px-2 py-0.5 rounded-full flex items-center gap-1 ${c.filled?"bg-white/20 text-blue-100":"bg-[#E6EAFF] text-[#2695EB]"}`}>
-                <Ico n="trendUp" size={10}/> ↑
-              </span>
-              <span className={`text-xs ${c.filled?"text-blue-200":"text-gray-400"}`}>{c.sub}</span>
-            </div>
+        {/*First row cards*/}
+        {DASHBOARD_CARDS.map((card, i) => (
+          <div
+            key={i}
+            className={`rounded-2xl p-6 card-lift min-h-[180px] ${card.className}`}
+          >
+            <h3
+              className={`text-sm font-semibold mb-4 ${i === 0 ? "text-blue-200" : "text-gray-500"}`}
+            >
+              {card.title}
+            </h3>
+            {i === 0 ? (
+              <>
+                <p className="text-5xl font-bold tracking-tight text-white">
+                  {totalUsage.toFixed(2)}
+                </p>
+                <div className="mt-4 flex flex-wrap gap-1">
+                  {meterNames.length > 0 ? (
+                    meterNames.map((name) => (
+                      <span
+                        key={name}
+                        className="rounded-full bg-white/20 px-4 py-1.5 text-xs font-semibold text-blue-100"
+                      >
+                        {name}
+                      </span>
+                    ))
+                  ) : (
+                    <span className="inline-flex rounded-full bg-white/20 px-4 py-1.5 text-xs text-blue-100/80">
+                      No readings this month
+                    </span>
+                  )}
+                </div>
+              </>
+            ) : null}
+
+            {i === 1 ? (
+              <div className="mt-3 flex flex-col gap-6">
+                <p className="text-5xl font-bold tracking-tight text-[#1C1C1C]">
+                  {monthlyBill.toFixed(2)}
+                </p>
+                <div className="flex flex-wrap gap-1">
+                  <span className="inline-flex rounded-full bg-[#E6EAFF] px-4 py-1.5 text-xs font-semibold text-[#00377F]">
+                    {billMonthLabel}
+                  </span>
+                </div>
+              </div>
+            ) : null}
+
+            {i === 2 ? (
+              qualityScore === null ? (
+                <div className="mt-8 rounded-xl border border-[#E6EAFF] bg-[#F7F9FF] px-4 py-5">
+                  <p className="text-sm font-semibold text-[#1C1C1C]">
+                    Household Water Quality
+                  </p>
+                  <p className="mt-2 text-xs text-gray-500">
+                    No quality data available yet
+                  </p>
+                </div>
+              ) : (
+                <div className="mt-2 flex items-center justify-between gap-3">
+                  <div>
+                    <p className="mt-2 text-5xl font-bold tracking-tight text-[#1C1C1C]">
+                      {qualityScore.toFixed(1)}
+                      <span className="ml-1 text-base font-semibold text-gray-400">
+                        /10
+                      </span>
+                    </p>
+                    <span
+                      className="mt-3 inline-flex rounded-full px-3 py-1 text-xs font-semibold"
+                      style={{
+                        background: qualityMeta.bg,
+                        color: qualityMeta.text,
+                      }}
+                    >
+                      {qualityMeta.label}
+                    </span>
+                  </div>
+
+                  <div className="shrink-0">
+                    <svg width="150" height="80" viewBox="0 0 104 64">
+                      <path
+                        d={`M ${gaugeCenterX - gaugeRadius} ${gaugeCenterY} A ${gaugeRadius} ${gaugeRadius} 0 0 1 ${gaugeCenterX + gaugeRadius} ${gaugeCenterY}`}
+                        fill="none"
+                        stroke="#E6EAFF"
+                        strokeWidth="11"
+                        strokeLinecap="round"
+                      />
+                      <path
+                        d={`M ${gaugeCenterX - gaugeRadius} ${gaugeCenterY} A ${gaugeRadius} ${gaugeRadius} 0 0 1 ${gaugeCenterX + gaugeRadius} ${gaugeCenterY}`}
+                        fill="none"
+                        stroke={qualityMeta.color}
+                        strokeWidth="11"
+                        strokeLinecap="round"
+                        strokeDasharray={`${gaugeDash} ${gaugeCircumference}`}
+                      />
+                    </svg>
+                  </div>
+                </div>
+              )
+            ) : null}
           </div>
         ))}
       </div>
-
-      {/* Row 2: Bar Chart | Reminders | Project List */}
       <div className="grid grid-cols-12 gap-4">
+        {/* Bar chart div*/}
+        <div className="col-span-6 bg-white rounded-2xl p-6 min-h-[320px]">
+          <h3 className="text-base font-bold text-[#1C1C1C]">
+            Usage Over Months & Reminders
+          </h3>
 
-        {/* Analytics bar chart */}
-        <div className="col-span-5 bg-white rounded-2xl p-6">
-          <h3 className="text-base font-bold text-[#1C1C1C]">Project Analytics</h3>
-          <p className="text-xs text-gray-400 mt-0.5 mb-5">Weekly overview</p>
-          <div className="flex items-end gap-2.5 h-28">
-            {WEEK.map((d,i)=>(
-              <div key={i} className="flex-1 flex flex-col items-center gap-1.5">
-                <div className="w-full relative flex items-end" style={{height:96}}>
-                  {d.hi && <span className="absolute -top-5 left-1/2 -translate-x-1/2 text-[10px] font-bold text-[#2695EB] whitespace-nowrap">{d.v}%</span>}
-                  <div className="w-full rounded-xl" style={{
-                    height:`${(d.v/max)*100}%`,
-                    background: d.hi
-                      ? "linear-gradient(180deg,#2695EB,#00377F)"
-                      : "repeating-linear-gradient(135deg,#E6EAFF 0,#E6EAFF 3px,#c7d2fe 3px,#c7d2fe 6px)",
-                    borderRadius:10,
-                  }}/>
-                </div>
-                <span className="text-[11px] text-gray-400 font-medium">{d.d}</span>
-              </div>
-            ))}
+          {/* Bar chart - full width of the combined card */}
+          <div className="mt-4 h-[220px] w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart
+                data={monthlyTrend}
+                margin={{ top: 4, right: 8, left: -20, bottom: 0 }}
+              >
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  stroke="#E6EAFF"
+                  vertical={false}
+                />
+                <XAxis
+                  dataKey="month"
+                  tick={{ fontSize: 11, fill: "#1C1C1C", opacity: 0.55 }}
+                  axisLine={false}
+                  tickLine={false}
+                />
+                <YAxis
+                  tick={{ fontSize: 10, fill: "#1C1C1C", opacity: 0.45 }}
+                  axisLine={false}
+                  tickLine={false}
+                />
+                <Tooltip
+                  formatter={(value) => [`${value} Units`, "Usage"]}
+                  labelFormatter={(label) => `${label}`}
+                />
+                <Bar dataKey="usage" fill="#2695EB" radius={[6, 6, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
           </div>
         </div>
 
-        {/* Reminders */}
-        <div className="col-span-3 bg-white rounded-2xl p-6 flex flex-col">
-          <h3 className="text-base font-bold text-[#1C1C1C] mb-3">Reminders</h3>
-          <div className="flex-1">
-            <h4 className="text-xl font-bold text-[#1C1C1C] leading-snug">Meeting with Arc<br/>Company</h4>
-            <p className="text-sm text-gray-400 mt-1.5">Time : 02.00 pm – 04.00 pm</p>
-          </div>
-          <button className="mt-4 flex items-center justify-center gap-2 bg-[#00377F] hover:bg-[#2695EB] transition-colors text-white text-sm font-semibold py-3 rounded-xl">
-            <Ico n="cam" size={15}/> Start Meeting
-          </button>
-        </div>
+        {/*Activity list */}
+        <div className="col-span-6 bg-white rounded-2xl p-6 min-h-[320px]">
+          <h3 className="text-base font-bold text-[#1C1C1C]">
+            User Activities
+          </h3>
 
-        {/* Project list */}
-        <div className="col-span-4 bg-white rounded-2xl p-6">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-base font-bold text-[#1C1C1C]">Project</h3>
-            <button className="text-xs font-semibold text-[#2695EB] bg-[#E6EAFF] px-3 py-1.5 rounded-lg flex items-center gap-1 hover:bg-[#2695EB] hover:text-white transition-colors">
-              <Ico n="plus" size={12}/> New
-            </button>
-          </div>
-          <div className="flex flex-col gap-3.5">
-            {PROJECTS.map((p,i)=>(
-              <div key={i} className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0" style={{background:`${p.dot}22`}}>
-                  <div className="w-3 h-3 rounded-sm" style={{background:p.dot}}/>
-                </div>
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold text-[#1C1C1C] truncate">{p.name}</p>
-                  <p className="text-xs text-gray-400">Due date: {p.due}</p>
-                </div>
+          <div className="mt-4 h-[240px] overflow-y-auto pr-1">
+            {activitiesLoading ? (
+              <div className="space-y-2">
+                {Array.from({ length: 4 }).map((_, index) => (
+                  <div
+                    key={index}
+                    className="h-14 animate-pulse rounded-xl border border-[#E6EAFF] bg-[#F7F9FF]"
+                  />
+                ))}
               </div>
-            ))}
+            ) : recentActivities.length === 0 ? (
+              <div className="rounded-xl border border-[#E6EAFF] bg-[#F7F9FF] px-4 py-6 text-center">
+                <p className="text-sm font-semibold text-[#1C1C1C]">
+                  No activities yet
+                </p>
+                <p className="mt-1 text-xs text-gray-500">
+                  Your latest logged activities will appear here.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {recentActivities.map((activity, index) => {
+                  const activityName =
+                    activity?.activityId?.name || activity?.name || "Activity";
+                  const category = activity?.activityId?.category || "General";
+                  const waterUsed = Number(activity?.water_used || 0);
+                  const pollution = Number(activity?.pollution_impact || 0);
+                  const categoryStyle = getCategoryStyle(category);
+                  const pollutionStyle = getPollutionStyle(pollution);
+
+                  return (
+                    <div
+                      key={activity?._id || `${activityName}-${index}`}
+                      className="rounded-xl border border-[#E6EAFF] px-3 py-2.5"
+                      style={{
+                        background:
+                          index % 2 === 0
+                            ? "linear-gradient(90deg,#FFFFFF 0%,#F8FAFF 100%)"
+                            : "#FFFFFF",
+                      }}
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <div className="mb-1 flex items-center gap-2">
+                            <span
+                              className="inline-block h-2.5 w-2.5 rounded-full"
+                              style={{ background: categoryStyle.marker }}
+                            />
+                          </div>
+                          <p className="text-sm font-semibold text-[#1C1C1C]">
+                            {activityName}
+                          </p>
+                          <p className="text-xs text-gray-500">
+                            {formatActivityDate(activity?.date)}
+                          </p>
+                        </div>
+                        <span
+                          className="rounded-full px-2 py-0.5 text-[11px] font-semibold"
+                          style={{
+                            background: categoryStyle.chipBg,
+                            color: categoryStyle.chipText,
+                          }}
+                        >
+                          {category}
+                        </span>
+                      </div>
+
+                      <div className="mt-2 flex items-center gap-2 text-xs text-gray-600">
+                        <span className="font-semibold text-[#1C1C1C]">
+                          {waterUsed.toFixed(1)} L
+                        </span>
+                        <span className="text-gray-400">•</span>
+                        <span>Pollution {pollution.toFixed(1)}</span>
+                        <span
+                          className="rounded-full px-2 py-0.5 text-[10px] font-bold"
+                          style={{
+                            background: pollutionStyle.bg,
+                            color: pollutionStyle.text,
+                          }}
+                        >
+                          {pollutionStyle.label}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </div>
       </div>
-
-      {/* Row 3: Team | Progress | Time Tracker */}
       <div className="grid grid-cols-12 gap-4">
+        <div className="col-span-5 bg-white rounded-2xl p-6 min-h-[280px]">
+          <h3 className="text-base font-bold text-[#1C1C1C]">
+            Team Collaboration
+          </h3>
 
-        {/* Team Collaboration */}
-        <div className="col-span-5 bg-white rounded-2xl p-6">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-base font-bold text-[#1C1C1C]">Team Collaboration</h3>
-            <button className="text-xs font-semibold text-[#2695EB] border border-[#2695EB] px-3 py-1.5 rounded-lg hover:bg-[#2695EB] hover:text-white transition-colors">
-              + Add Member
-            </button>
+          <div className="mt-4 h-[205px] overflow-y-auto pr-1">
+            {remindersLoading ? (
+              <div className="space-y-2">
+                {Array.from({ length: 3 }).map((_, index) => (
+                  <div
+                    key={index}
+                    className="h-20 animate-pulse rounded-xl border border-[#E6EAFF] bg-[#F7F9FF]"
+                  />
+                ))}
+              </div>
+            ) : reminders.length === 0 ? (
+              <div className="rounded-xl border border-[#E6EAFF] bg-[#F7F9FF] px-4 py-6 text-center">
+                <p className="text-sm font-semibold text-[#1C1C1C]">
+                  No reminders found
+                </p>
+                <p className="mt-1 text-xs text-gray-500">
+                  Your saved reminders will appear here.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {reminders.map((reminder, index) => {
+                  const reminderStyle = getReminderStyle(index);
+                  const notifyChips = [];
+
+                  if (reminder?.notifyEmail) notifyChips.push("Email");
+                  if (reminder?.notifyNotification) notifyChips.push("In-app");
+
+                  return (
+                    <div
+                      key={
+                        reminder?._id ||
+                        `${reminder?.title || "reminder"}-${index}`
+                      }
+                      className="rounded-xl border border-[#E6EAFF] px-3 py-2.5"
+                      style={{
+                        background:
+                          index % 2 === 0
+                            ? `linear-gradient(90deg, ${reminderStyle.bg}44 0%, #FFFFFF 65%, ${reminderStyle.bg}22 100%)`
+                            : "#FFFFFF",
+                        boxShadow: `inset 4px 0 0 ${reminderStyle.marker}`,
+                      }}
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <p className="text-sm font-semibold text-[#1C1C1C]">
+                            {reminder?.title || "Reminder"}
+                          </p>
+                          <p className="text-xs text-gray-500">
+                            {formatReminderDate(reminder?.date)} ·{" "}
+                            {reminder?.time || "--:--"}
+                          </p>
+                        </div>
+                        <span
+                          className="rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide"
+                          style={{
+                            background: `linear-gradient(135deg, ${reminderStyle.bg} 0%, #FFFFFF 140%)`,
+                            color: reminderStyle.text,
+                            border: `1px solid ${reminderStyle.marker}33`,
+                          }}
+                        >
+                          Reminder
+                        </span>
+                      </div>
+
+                      <p className="mt-2 text-xs text-gray-600">
+                        {reminder?.notes || "No notes available."}
+                      </p>
+
+                      <div className="mt-2 flex flex-wrap items-center gap-2 text-[10px] font-bold uppercase tracking-wide">
+                        {notifyChips.length > 0 ? (
+                          notifyChips.map((chip) => (
+                            <span
+                              key={chip}
+                              className="rounded-full px-2.5 py-0.5"
+                              style={{
+                                background: reminderStyle.bg,
+                                color: reminderStyle.text,
+                                border: `1px solid ${reminderStyle.marker}22`,
+                              }}
+                            >
+                              {chip}
+                            </span>
+                          ))
+                        ) : (
+                          <span
+                            className="rounded-full px-2.5 py-0.5"
+                            style={{
+                              background: "#F3F4F6",
+                              color: "#6B7280",
+                            }}
+                          >
+                            No alerts
+                          </span>
+                        )}
+                        {reminder?.meterName ? (
+                          <span
+                            className="rounded-full px-2.5 py-0.5"
+                            style={{
+                              background: "#E6EAFF",
+                              color: "#00377F",
+                            }}
+                          >
+                            {reminder.meterName}
+                          </span>
+                        ) : null}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
-          <div className="flex flex-col gap-3.5">
-            {TEAM.map(t=>(
-              <div key={t.id} className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold text-gray-700 flex-shrink-0" style={{background:t.bg}}>{t.ini}</div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-semibold text-[#1C1C1C]">{t.name}</p>
-                  <p className="text-xs text-gray-400 truncate">Working on <span className="font-semibold text-gray-600">{t.task}</span></p>
+        </div>
+        <div className="col-span-7 a-up" style={{ animationDelay: "0.2s" }}>
+          <div
+            className="rounded-2xl p-6 text-white overflow-hidden relative min-h-[280px]"
+            style={{
+              background:
+                "linear-gradient(135deg,#00244f 0%,#00377F 55%,#1055a8 100%)",
+            }}
+          >
+            <div className="absolute -right-8 -top-8 w-32 h-32 rounded-full bg-white/5" />
+            <div className="absolute -right-2 -bottom-6 w-20 h-20 rounded-full bg-white/5" />
+
+            <div className="flex items-center justify-between mb-4 relative">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center">
+                  <span className="text-lg">
+                    <Ico n="bird" />
+                  </span>
                 </div>
-                <span className={`text-xs font-semibold px-2.5 py-0.5 rounded-full flex-shrink-0 ${statusBadge[t.status]}`}>{t.status}</span>
+                <div>
+                  <p className="text-base font-bold text-white">Buckbeak</p>
+                  <p className="text-xs text-blue-300">Your AI Water Advisor</p>
+                </div>
               </div>
-            ))}
+              <div className="flex items-center gap-2">
+                {latestAiSuggestion && (
+                  <span className="text-[10px] font-bold bg-white/15 text-blue-200 px-2.5 py-1 rounded-full">
+                    {formatActivityDate(latestAiSuggestion.createdAt)}
+                  </span>
+                )}
+                <button
+                  type="button"
+                  className="w-7 h-7 rounded-lg bg-white/10 flex items-center justify-center hover:bg-white/20 transition-colors"
+                  aria-label="AI suggestion"
+                >
+                  <span className="text-[11px] text-blue-200 font-bold">
+                    AI
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            {aiSuggestionText ? (
+              <div className="relative a-up">
+                <div className="bg-white/10 rounded-xl p-4 border border-white/10">
+                  <p className="text-sm text-blue-50 leading-relaxed">
+                    {aiSuggestionText}
+                  </p>
+                  {aiSuggestionSource && (
+                    <p className="text-xs text-blue-300 mt-2.5 flex items-center gap-1">
+                      <span className="inline-block h-1.5 w-1.5 rounded-full bg-blue-300" />
+                      Based on: {aiSuggestionSource}
+                    </p>
+                  )}
+                </div>
+                <p className="text-[10px] text-blue-400 mt-3 text-right">
+                  ✦ Chatbot integration coming soon
+                </p>
+              </div>
+            ) : activitiesLoading ? (
+              <div className="flex items-center gap-2.5 bg-white/10 rounded-xl p-4">
+                <div className="w-2 h-2 rounded-full bg-blue-300 pulse-d" />
+                <p className="text-sm text-blue-200">
+                  Generating your personalised suggestion…
+                </p>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2.5 bg-white/10 rounded-xl p-4">
+                <div className="w-2 h-2 rounded-full bg-blue-300 pulse-d" />
+                <p className="text-sm text-blue-200">
+                  No AI suggestion available yet
+                </p>
+              </div>
+            )}
           </div>
         </div>
-
-        {/* Project Progress donut */}
-        <div className="col-span-4 bg-white rounded-2xl p-6">
-          <h3 className="text-base font-bold text-[#1C1C1C] mb-3">Project Progress</h3>
-          {(() => {
-            const r=70,cx=90,cy=90,circ=2*Math.PI*r,arc=circ*0.75;
-            return (
-              <div className="flex items-center justify-center">
-                <svg width="180" height="180" viewBox="0 0 180 180">
-                  <circle cx={cx} cy={cy} r={r} fill="none" stroke="#E6EAFF" strokeWidth="20" strokeLinecap="round"
-                    strokeDasharray={`${arc} ${circ}`} strokeDashoffset="0" transform={`rotate(135 ${cx} ${cy})`}/>
-                  <circle cx={cx} cy={cy} r={r} fill="none" stroke="#2695EB" strokeWidth="20" strokeLinecap="round"
-                    strokeDasharray={`${arc*0.41} ${circ}`} strokeDashoffset="0" transform={`rotate(135 ${cx} ${cy})`}/>
-                  <text x={cx} y={cy-4} textAnchor="middle" fontSize="22" fontWeight="800" fill="#1C1C1C" fontFamily="Plus Jakarta Sans">41%</text>
-                  <text x={cx} y={cy+16} textAnchor="middle" fontSize="10" fill="#9CA3AF" fontFamily="Plus Jakarta Sans">Project Ended</text>
-                </svg>
-              </div>
-            );
-          })()}
-          <div className="flex items-center justify-center gap-5 mt-1">
-            {[["#2695EB","Completed"],["#00377F","In Progress"],["striped","Pending"]].map(([c,l])=>(
-              <div key={l} className="flex items-center gap-1.5">
-                {c==="striped"
-                  ? <svg width="12" height="12"><rect width="12" height="12" rx="2" fill="none" stroke="#9CA3AF" strokeWidth="1"/>
-                      <line x1="0" y1="4" x2="12" y2="4" stroke="#9CA3AF" strokeWidth="1"/>
-                      <line x1="0" y1="8" x2="12" y2="8" stroke="#9CA3AF" strokeWidth="1"/></svg>
-                  : <div className="w-3 h-3 rounded-full" style={{background:c}}/>}
-                <span className="text-xs text-gray-500">{l}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Time Tracker */}
-        <TimeTracker />
       </div>
     </div>
   );
 }
-
-
-

@@ -10,7 +10,7 @@ import {
 } from "recharts";
 import { useSearchParams } from "react-router-dom";
 import WaterUsageHeatmap from "../../../components/HeatMap.jsx";
-import { userAPI } from "../../../services/api";
+import { usageAPI, meterAPI } from "../../../services/api";
 import { useAuth } from "../../../hooks/useAuth";
 
 const resolveUserId = (candidate) => {
@@ -298,7 +298,7 @@ export default function UsagePatternScreen() {
       let updated = false;
 
       try {
-        await userAPI.updateUsageLimit(userId, {
+        await usageAPI.updateUsageLimit(userId, {
           meterId: activeMeterId,
           limit: parsedLimit,
         });
@@ -308,7 +308,7 @@ export default function UsagePatternScreen() {
           throw error;
         }
 
-        await userAPI.addUsageLimit(userId, {
+        await usageAPI.addUsageLimit(userId, {
           meterId: activeMeterId,
           limit: parsedLimit,
         });
@@ -336,7 +336,7 @@ export default function UsagePatternScreen() {
       }
 
       try {
-        const meterResponse = await userAPI.getWaterMeters(userId);
+        const meterResponse = await meterAPI.getWaterMeters(userId);
         const availableMeters = meterResponse?.data?.waterMeters || [];
 
         let selectedMeter = null;
@@ -364,7 +364,7 @@ export default function UsagePatternScreen() {
           return;
         }
 
-        const monthlyResponse = await userAPI.getMonthlyUsage(
+        const monthlyResponse = await usageAPI.getMonthlyUsage(
           userId,
           meterName,
           selectedMonth,
@@ -375,14 +375,14 @@ export default function UsagePatternScreen() {
           selectedMonth,
           selectedYear,
         );
-        const previousMonthlyResponse = await userAPI.getMonthlyUsage(
+        const previousMonthlyResponse = await usageAPI.getMonthlyUsage(
           userId,
           meterName,
           prevMonth,
           prevYear,
         );
 
-        const limitResponse = await userAPI.getDailyUsageLimit(
+        const limitResponse = await usageAPI.getDailyUsageLimit(
           userId,
           meterName,
         );
@@ -450,8 +450,8 @@ export default function UsagePatternScreen() {
     const fetchHeatmapData = async () => {
       try {
         const [readingsResponse, metersResponse] = await Promise.all([
-          userAPI.getMeterReadings(),
-          userAPI.getAllWaterMeters(),
+          usageAPI.getMeterReadings(),
+          meterAPI.getAllWaterMeters(),
         ]);
 
         const allReadings = readingsResponse?.data || [];
@@ -584,7 +584,7 @@ export default function UsagePatternScreen() {
           Usage Patterns
         </h1>
         <p className="text-sm text-[#1C1C1C] opacity-50 mt-2 max-w-lg leading-relaxed">
-          A meticulous record of hydrological activity. 
+          A meticulous record of hydrological activity.
         </p>
       </div>
 

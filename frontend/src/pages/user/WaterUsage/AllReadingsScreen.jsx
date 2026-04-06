@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { userAPI } from "../../../services/api";
+import { meterAPI } from "../../../services/api";
+import { usageAPI } from "../../../services/api";
 import { useAuth } from "../../../hooks/useAuth";
 
 const resolveUserId = (candidate) => {
@@ -55,7 +56,7 @@ const AllReadingsScreen = () => {
       }
 
       try {
-        const response = await userAPI.getWaterMeters(userId);
+        const response = await meterAPI.getWaterMeters(userId);
         const meterList = response?.data?.waterMeters || [];
         setMeters(meterList);
 
@@ -88,7 +89,7 @@ const AllReadingsScreen = () => {
       setIsLoading(true);
       setError("");
 
-      const response = await userAPI.getMeterReadings();
+      const response = await usageAPI.getMeterReadings();
       const allReadings = response?.data || [];
 
       const relevantReadings = allReadings
@@ -139,7 +140,7 @@ const AllReadingsScreen = () => {
 
     try {
       setIsSubmitting(true);
-      await userAPI.updateMeterReading(userId, {
+      await usageAPI.updateMeterReading(userId, {
         oldMeterName: row.meterName,
         timeStamp: row.timeStamp,
         reading: Number(editedReading),
@@ -167,7 +168,7 @@ const AllReadingsScreen = () => {
 
     try {
       setIsSubmitting(true);
-      await userAPI.deleteMeterReading(readingId);
+      await usageAPI.deleteMeterReading(readingId);
       await fetchReadings();
     } catch (deleteError) {
       console.error("Failed to delete reading:", deleteError);

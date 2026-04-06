@@ -16,8 +16,29 @@ export const authAPI = {
 export const userAPI = {
   getProfile: (id) => axiosInstance.get(`/users/${id}`),
 
-  //Get all water meter readings
+  getReminders: () => axiosInstance.get("/user/reminders"),
+  getWaterUsage: () => axiosInstance.get("/user/water-usage"),
+  getWaterQuality: () => axiosInstance.get("/user/water-quality"),
+  getReminders: () => axiosInstance.get("/user/reminders"),
+  getActivities: () => axiosInstance.get("/activity/"),
+  getUserActivities: (id) => axiosInstance.get(`/user-activity/${id}`),
+  addUserActivity: (data) => axiosInstance.post("/user-activity/", data),
+  updateUserActivity: (id, data) =>
+    axiosInstance.put(`/user-activity/${id}`, data),
+  deleteUserActivity: (id) => axiosInstance.delete(`/user-activity/${id}`),
+
+  //For the user dashboard
+  getDashboardSummary: () => axiosInstance.get(`/dashboard/summary`),
+};
+
+//water usage endpoints
+export const usageAPI = {
+  //Water meter readings
   getMeterReadings: () => axiosInstance.get(`/readings`),
+  getAllMeterReadings: (filters = {}) =>
+    axiosInstance.get(
+      `/readings${Object.keys(filters).length ? `?${new URLSearchParams(filters).toString()}` : ""}`,
+    ),
   addMeterReading: (payload) =>
     axiosInstance.post(`/readings/new-reading`, payload),
   updateMeterReading: (userId, payload) =>
@@ -25,7 +46,7 @@ export const userAPI = {
   deleteMeterReading: (readingId) =>
     axiosInstance.delete(`/readings/remove-reading/${readingId}`),
 
-  //Getting daily water usage
+  //Water usage Summary
   getDailyUsage: (userId, meterName) => {
     const now = new Date();
     const localDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
@@ -40,7 +61,6 @@ export const userAPI = {
     });
   },
 
-  //Getting weekly water usage
   getWeeklyUsage: (userId, meterName, week, month, year) => {
     const normalizedMeterName = String(meterName || "").trim();
 
@@ -68,6 +88,10 @@ export const userAPI = {
     });
   },
 
+  //For the dashboard data
+  getDashboardSummary: () => axiosInstance.get(`/dashboard/summary`),
+
+  //Water usage limit
   getDailyUsageLimit: (userId, meterName) => {
     return axiosInstance.get(
       `/usage/current-limit/${userId}?meterName=${meterName}`,
@@ -77,15 +101,27 @@ export const userAPI = {
     axiosInstance.post(`/usage/add-limit/${userId}`, payload),
   updateUsageLimit: (userId, payload) =>
     axiosInstance.put(`/usage/change-limit/${userId}`, payload),
+};
 
+//water bill endpoints
+export const meterAPI = {
   getAllWaterMeters: () => axiosInstance.get(`/meters/meter`),
   getWaterMeters: (userId) => axiosInstance.get(`/meters/meter/${userId}`),
   addWaterMeter: (payload) => axiosInstance.post(`/meters/meter`, payload),
+};
 
-  getAllMeterReadings: (filters = {}) =>
-    axiosInstance.get(
-      `/readings${Object.keys(filters).length ? `?${new URLSearchParams(filters).toString()}` : ""}`,
-    ),
+//Bill endpoints
+export const billAPI = {
+  //Get water bill
+  calculateBill: (userId, payload) =>
+    axiosInstance.post(`/bills/bill/${userId}`, payload),
+
+  //Get all water rates
+  getWaterRates: () => axiosInstance.get(`/rates/rates`),
+};
+
+// Admin endpoints
+export const adminAPI = {
   updateMeterReadingAdmin: (readingId, payload) =>
     axiosInstance.put(`/readings/update-reading/${readingId}`, {
       ...payload,
@@ -94,27 +130,6 @@ export const userAPI = {
   deleteMeterReadingAdmin: (readingId) =>
     axiosInstance.delete(`/readings/remove-reading/${readingId}`),
 
-  //Get water bill
-  calculateBill: (userId, payload) =>
-    axiosInstance.post(`/bills/bill/${userId}`, payload),
-
-  //Get all water rates
-  getWaterRates: () => axiosInstance.get(`/rates/rates`),
-  
-  getReminders: () => axiosInstance.get('/user/reminders'),
-  getWaterUsage: () => axiosInstance.get('/user/water-usage'),
-  getWaterQuality: () => axiosInstance.get('/user/water-quality'),
-  getReminders: () => axiosInstance.get('/user/reminders'),
-  getActivities: () => axiosInstance.get('/activity/'),
-  getUserActivities: (id) => axiosInstance.get(`/user-activity/${id}`),
-  addUserActivity: (data) => axiosInstance.post('/user-activity/', data),
-  updateUserActivity: (id, data) => axiosInstance.put(`/user-activity/${id}`, data),
-  deleteUserActivity: (id) => axiosInstance.delete(`/user-activity/${id}`),
-
-};
-
-// Admin endpoints
-export const adminAPI = {
   getAllMeters: (email = "") =>
     axiosInstance.get(
       `/meters/meter${email ? `?email=${encodeURIComponent(email)}` : ""}`,
@@ -128,37 +143,45 @@ export const adminAPI = {
     axiosInstance.put(`/rates/rates/${rateId}`, payload),
   getAllMeterReadings: () => axiosInstance.get(`/readings`),
 
-  getAllWaterUsage: () => axiosInstance.get('/admin/water-usage'),
-  getAllReminders: () => axiosInstance.get('/admin/reminders'),
-  createSystemReminder: (data) => axiosInstance.post('/admin/reminders', data),
+  getAllWaterUsage: () => axiosInstance.get("/admin/water-usage"),
+  getAllReminders: () => axiosInstance.get("/admin/reminders"),
+  createSystemReminder: (data) => axiosInstance.post("/admin/reminders", data),
 };
 
 // Reminder endpoints
 export const reminderAPI = {
-  createReminder: (data) => axiosInstance.post('/reminders', data),
-  getReminders: (userId) => axiosInstance.get('/reminders', { params: { userId } }),
-  getCurrentWeather: (userId) => axiosInstance.get('/reminders/weather/current', { params: { userId } }),
+  createReminder: (data) => axiosInstance.post("/reminders", data),
+  getReminders: (userId) =>
+    axiosInstance.get("/reminders", { params: { userId } }),
+  getCurrentWeather: (userId) =>
+    axiosInstance.get("/reminders/weather/current", { params: { userId } }),
   updateReminder: (id, data) => axiosInstance.put(`/reminders/${id}`, data),
   deleteReminder: (id) => axiosInstance.delete(`/reminders/${id}`),
 };
 
 // Notification endpoints
 export const notificationAPI = {
-  getUserNotifications: (userId) => axiosInstance.get(`/notifications/user/${userId}`),
-  markAsRead: (id, userId) => axiosInstance.patch(`/notifications/read/${id}/${userId}`),
-  markAllAsRead: (userId) => axiosInstance.patch(`/notifications/read-all/${userId}`),
-  deleteNotification: (id, userId) => axiosInstance.delete(`/notifications/${id}/${userId}`),
-  deleteAllNotifications: (userId) => axiosInstance.delete(`/notifications/${userId}`),
+  getUserNotifications: (userId) =>
+    axiosInstance.get(`/notifications/user/${userId}`),
+  markAsRead: (id, userId) =>
+    axiosInstance.patch(`/notifications/read/${id}/${userId}`),
+  markAllAsRead: (userId) =>
+    axiosInstance.patch(`/notifications/read-all/${userId}`),
+  deleteNotification: (id, userId) =>
+    axiosInstance.delete(`/notifications/${id}/${userId}`),
+  deleteAllNotifications: (userId) =>
+    axiosInstance.delete(`/notifications/${userId}`),
 };
-export const qualityAPI = { 
+
+export const qualityAPI = {
   getAllLogs: (userId) => axiosInstance.get(`/user-quality/all/${userId}`),
   getLogById: (id) => axiosInstance.get(`/user-quality/${id}`),
   getLatestLog: (userId) => axiosInstance.get(`/user-quality/latest/${userId}`),
-}
+};
 
 export const activityAPI = {
-  getActivities: () => axiosInstance.get('/activity/'),
-  addActivity: (data) => axiosInstance.post('/activity/', data),
+  getActivities: () => axiosInstance.get("/activity/"),
+  addActivity: (data) => axiosInstance.post("/activity/", data),
   updateActivity: (id, data) => axiosInstance.put(`/activity/${id}`, data),
   deleteActivity: (id) => axiosInstance.delete(`/activity/${id}`),
-}
+};

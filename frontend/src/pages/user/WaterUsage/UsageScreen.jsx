@@ -10,7 +10,8 @@ import {
   ReferenceLine,
 } from "recharts";
 import { useNavigate } from "react-router-dom";
-import { userAPI } from "../../../services/api";
+import { createPortal } from "react-dom";
+import { usageAPI, meterAPI } from "../../../services/api";
 import { useAuth } from "../../../hooks/useAuth";
 
 const WEEK_DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -215,7 +216,7 @@ const UsageScreen = () => {
     try {
       setSubmitted(true);
 
-      await userAPI.addMeterReading({
+      await usageAPI.addMeterReading({
         userId,
         meterName,
         reading: numericReading,
@@ -253,7 +254,7 @@ const UsageScreen = () => {
         return;
       }
 
-      const response = await userAPI.getMeterReadings();
+      const response = await usageAPI.getMeterReadings();
       const allReadings = response?.data || [];
       const userReadings = allReadings.filter(
         (reading) => String(reading?.userId) === String(userId),
@@ -277,7 +278,7 @@ const UsageScreen = () => {
     }
 
     try {
-      const response = await userAPI.getWaterMeters(userId);
+      const response = await meterAPI.getWaterMeters(userId);
       const meters = response?.data?.waterMeters || [];
 
       setWaterMeters(meters);
@@ -316,7 +317,7 @@ const UsageScreen = () => {
 
     try {
       setSubmittingMeter(true);
-      await userAPI.addWaterMeter({
+      await meterAPI.addWaterMeter({
         userId,
         meterName,
         locationString,
@@ -342,7 +343,7 @@ const UsageScreen = () => {
       if (!isUserReady || !meterName) {
         return;
       }
-      const response = await userAPI.getDailyUsage(userId, meterName);
+      const response = await usageAPI.getDailyUsage(userId, meterName);
       setDailyUsage(response?.data?.usage || 0);
     } catch (error) {
       console.error("Failed to fetch water usage:", error);
@@ -362,7 +363,7 @@ const UsageScreen = () => {
       const month = selectedWeekMonth;
       const year = selectedWeekYear;
 
-      const response = await userAPI.getWeeklyUsage(
+      const response = await usageAPI.getWeeklyUsage(
         userId,
         meterName,
         week,
@@ -416,7 +417,7 @@ const UsageScreen = () => {
         month,
         year,
       });
-      const response = await userAPI.getMonthlyUsage(
+      const response = await usageAPI.getMonthlyUsage(
         userId,
         meterName,
         month,
@@ -446,7 +447,7 @@ const UsageScreen = () => {
       if (!isUserReady || !meterName) {
         return;
       }
-      const response = await userAPI.getDailyUsageLimit(userId, meterName);
+      const response = await usageAPI.getDailyUsageLimit(userId, meterName);
       const limitData = response?.data || {};
       setDailyUsageLimit(limitData.limit || null);
     } catch (error) {
@@ -497,11 +498,12 @@ const UsageScreen = () => {
             Water Usage
           </h1>
           <p className="text-sm text-[#1C1C1C] opacity-50 mt-2 max-w-lg leading-relaxed">
-            A meticulous record of hydrological activity. 
+            A meticulous record of hydrological activity.
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        {/* Meter selection and add reading button */}
+        <div className="flex items-center gap-3 z-40">
           {/* Meter Dropdown */}
           <div className="relative">
             <button
@@ -541,7 +543,7 @@ const UsageScreen = () => {
                       </button>
                     ))}
 
-                    <div className="border-t border-[#E6FAFF] p-2">
+                    <div className="border-t border-[#E6FAFF] p-2 \">
                       <button
                         onClick={() => {
                           setDropdownOpen(false);
@@ -554,7 +556,7 @@ const UsageScreen = () => {
                     </div>
                   </>
                 ) : (
-                  <div className="p-2">
+                  <div className="p-2 ">
                     <div className="px-3 py-2 text-sm text-[#1C1C1C] opacity-50">
                       No meters available
                     </div>
@@ -731,7 +733,7 @@ const UsageScreen = () => {
             </p>
           </div>
 
-          {/*Button list */}
+          {/*week Button list */}
           <div className="grid grid-cols-1 gap-2 mt-auto">
             {Array.from(
               { length: availableWeeks },
@@ -881,257 +883,267 @@ const UsageScreen = () => {
         </table>
       </div>
 
-      {/* Modal Overlay */}
-      {showAddMeterModal && (
-        <div
-          className="fixed inset-0 z-50 flex items-start justify-center pt-40 bg-[#1C1C1C]/85"
-          onClick={(e) =>
-            e.target === e.currentTarget && setShowAddMeterModal(false)
-          }
-        >
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-xl mx-4 overflow-hidden">
-            <div className="bg-[#00377F] px-6 py-5 flex items-center justify-between">
-              <div>
-                <h1 className="text-white font-semibold text-xl">
-                  Add new water meter
-                </h1>
-                <p className="text-[#E6FAFF] text-sm opacity-70 mt-0.5">
-                  Create a meter by name and location
-                </p>
-              </div>
-              <button
-                onClick={() => setShowAddMeterModal(false)}
-                className="text-white opacity-60 hover:opacity-100 transition-opacity text-xl leading-none"
-              >
-                ×
-              </button>
-            </div>
-
-            <form
-              onSubmit={handleAddMeterSubmit}
-              className="px-6 py-5 space-y-4"
-            >
-              <div>
-                <label className="block text-xs font-medium text-[#00377F] uppercase tracking-wide mb-1.5">
-                  Meter name
-                </label>
-                <input
-                  type="text"
-                  value={newMeterForm.meterName}
-                  onChange={(e) =>
-                    setNewMeterForm((prev) => ({
-                      ...prev,
-                      meterName: e.target.value,
-                    }))
-                  }
-                  placeholder="e.g. Main Line Meter"
-                  required
-                  className="w-full border border-[#E6FAFF] rounded-xl px-4 py-2.5 text-[#1C1C1C] text-sm focus:outline-none focus:border-[#2695EB] focus:ring-2 focus:ring-[#E6FAFF] transition bg-gray-100"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-[#00377F] uppercase tracking-wide mb-1.5">
-                  Location
-                </label>
-                <input
-                  type="text"
-                  value={newMeterForm.locationString}
-                  onChange={(e) =>
-                    setNewMeterForm((prev) => ({
-                      ...prev,
-                      locationString: e.target.value,
-                    }))
-                  }
-                  placeholder="e.g. Colombo 05"
-                  required
-                  className="w-full border border-[#E6FAFF] rounded-xl px-4 py-2.5 text-[#1C1C1C] text-sm focus:outline-none focus:border-[#2695EB] focus:ring-2 focus:ring-[#E6FAFF] transition bg-gray-100"
-                />
-              </div>
-
-              <div className="flex gap-3 pt-1">
+      {/* Add meter modal */}
+      {showAddMeterModal &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-50 flex items-start justify-center pt-40 bg-[#1C1C1C]/55 "
+            onClick={(e) =>
+              e.target === e.currentTarget && setShowAddMeterModal(false)
+            }
+          >
+            <div className="bg-white rounded-2xl shadow-2xl w-full max-w-xl mx-4 overflow-hidden">
+              <div className="bg-[#00377F] px-6 py-5 flex items-center justify-between">
+                <div>
+                  <h1 className="text-white font-semibold text-xl">
+                    Add new water meter
+                  </h1>
+                  <p className="text-[#E6FAFF] text-sm opacity-70 mt-0.5">
+                    Create a meter by name and location
+                  </p>
+                </div>
                 <button
-                  type="button"
                   onClick={() => setShowAddMeterModal(false)}
-                  className="flex-1 border border-[#E6FAFF] text-[#1C1C1C] text-sm font-medium py-2.5 rounded-xl hover:bg-[#F0EBE8] transition-colors"
+                  className="text-white opacity-60 hover:opacity-100 transition-opacity text-xl leading-none"
                 >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={submittingMeter}
-                  className="flex-1 bg-[#00377F] hover:bg-[#2695EB] text-white text-sm font-medium py-2.5 rounded-xl transition-colors disabled:opacity-60"
-                >
-                  {submittingMeter ? "Saving..." : "Save meter"}
+                  ×
                 </button>
               </div>
-            </form>
-          </div>
-        </div>
-      )}
 
-      {showModal && (
-        <div
-          className="fixed inset-0 z-50 flex items-start justify-center pt-40 bg-[#1C1C1C]/40"
-          onClick={(e) => e.target === e.currentTarget && setShowModal(false)}
-        >
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-xl mx-4 overflow-hidden">
-            {/* Modal Header */}
-            <div className="bg-[#00377F] px-6 py-5 flex items-center justify-between">
-              <div>
-                <h1 className="text-white font-semibold text-xl">
-                  Add meter reading
-                </h1>
-                <p className="text-[#E6FAFF] text-sm opacity-70 mt-0.5">
-                  {form.meterName ||
-                    selectedMeter?.meterName ||
-                    "Meter #4821-A"}
-                </p>
-              </div>
-              <button
-                onClick={() => setShowModal(false)}
-                className="text-white opacity-60 hover:opacity-100 transition-opacity text-xl leading-none"
+              <form
+                onSubmit={handleAddMeterSubmit}
+                className="px-6 py-5 space-y-4"
               >
-                ×
-              </button>
+                <div>
+                  <label className="block text-xs font-medium text-[#00377F] uppercase tracking-wide mb-1.5">
+                    Meter name
+                  </label>
+                  <input
+                    type="text"
+                    value={newMeterForm.meterName}
+                    onChange={(e) =>
+                      setNewMeterForm((prev) => ({
+                        ...prev,
+                        meterName: e.target.value,
+                      }))
+                    }
+                    placeholder="e.g. Main Line Meter"
+                    required
+                    className="w-full border border-[#E6FAFF] rounded-xl px-4 py-2.5 text-[#1C1C1C] text-sm focus:outline-none focus:border-[#2695EB] focus:ring-2 focus:ring-[#E6FAFF] transition bg-gray-100"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-[#00377F] uppercase tracking-wide mb-1.5">
+                    Location
+                  </label>
+                  <input
+                    type="text"
+                    value={newMeterForm.locationString}
+                    onChange={(e) =>
+                      setNewMeterForm((prev) => ({
+                        ...prev,
+                        locationString: e.target.value,
+                      }))
+                    }
+                    placeholder="e.g. Colombo 05"
+                    required
+                    className="w-full border border-[#E6FAFF] rounded-xl px-4 py-2.5 text-[#1C1C1C] text-sm focus:outline-none focus:border-[#2695EB] focus:ring-2 focus:ring-[#E6FAFF] transition bg-gray-100"
+                  />
+                </div>
+
+                <div className="flex gap-3 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setShowAddMeterModal(false)}
+                    className="flex-1 border border-[#E6FAFF] text-[#1C1C1C] text-sm font-medium py-2.5 rounded-xl hover:bg-[#F0EBE8] transition-colors"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={submittingMeter}
+                    className="flex-1 bg-[#00377F] hover:bg-[#2695EB] text-white text-sm font-medium py-2.5 rounded-xl transition-colors disabled:opacity-60"
+                  >
+                    {submittingMeter ? "Saving..." : "Save meter"}
+                  </button>
+                </div>
+              </form>
             </div>
+          </div>,
+          document.body,
+        )}
 
-            {/* Modal Body */}
-            <form onSubmit={handleSubmit} className="px-6 py-5 space-y-4">
-              <div>
-                <label className="block text-xs font-medium text-[#00377F] uppercase tracking-wide mb-1.5">
-                  Meter name
-                </label>
-                <select
-                  value={form.meterName}
-                  onChange={(e) =>
-                    setForm({
-                      ...form,
-                      meterName: e.target.value,
-                      reading: "",
-                    })
-                  }
-                  required
-                  className="w-full border border-[#E6FAFF] rounded-xl px-4 py-2.5 text-[#1C1C1C] text-sm focus:outline-none focus:border-[#2695EB] focus:ring-2 focus:ring-[#E6FAFF] transition bg-gray-100"
-                >
-                  <option value="">Select meter</option>
-                  {waterMeters.map((meter) => (
-                    <option
-                      key={meter._id || meter.id || meter.meterName}
-                      value={meter.meterName}
-                    >
-                      {meter.meterName}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-[#00377F] uppercase tracking-wide mb-1.5">
-                  Meter reading (m³)
-                </label>
-                <input
-                  type="number"
-                  step="0.1"
-                  min={nextMinReading}
-                  placeholder="e.g. 3920.0"
-                  value={form.reading}
-                  onChange={(e) =>
-                    setForm({ ...form, reading: e.target.value })
-                  }
-                  required
-                  className="w-full border border-[#E6FAFF] rounded-xl px-4 py-2.5 text-[#1C1C1C] text-sm focus:outline-none focus:border-[#2695EB] focus:ring-2 focus:ring-[#E6FAFF] transition bg-gray-100"
-                />
-                <p className="text-xs text-[#2695EB] mt-1 opacity-70">
-                  {lastReadingForActiveMeter
-                    ? `Must be greater than ${currentMinReading.toFixed(1)} m³`
-                    : "Enter a value greater than the previous reading"}
-                </p>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
+      {/*Add reading modal */}
+      {showModal &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-50 flex items-start justify-center pt-40 bg-[#1C1C1C]/55"
+            onClick={(e) => e.target === e.currentTarget && setShowModal(false)}
+          >
+            <div className="bg-white rounded-2xl shadow-2xl w-full max-w-xl mx-4 overflow-hidden">
+              {/* Modal Header */}
+              <div className="bg-[#00377F] px-6 py-5 flex items-center justify-between">
                 <div>
-                  <label className="block text-xs font-medium text-[#00377F] uppercase tracking-wide mb-1.5">
-                    Date
-                  </label>
-                  <input
-                    type="date"
-                    value={form.date}
-                    onChange={(e) => setForm({ ...form, date: e.target.value })}
-                    required
-                    className="w-full border border-[#E6FAFF] rounded-xl px-4 py-2.5 text-[#1C1C1C] text-sm focus:outline-none focus:border-[#2695EB] focus:ring-2 focus:ring-[#E6FAFF] transition bg-gray-100"
-                  />
+                  <h1 className="text-white font-semibold text-xl">
+                    Add meter reading
+                  </h1>
+                  <p className="text-[#E6FAFF] text-sm opacity-70 mt-0.5">
+                    {form.meterName ||
+                      selectedMeter?.meterName ||
+                      "Meter #4821-A"}
+                  </p>
                 </div>
-
-                <div>
-                  <label className="block text-xs font-medium text-[#00377F] uppercase tracking-wide mb-1.5">
-                    Time
-                  </label>
-                  <input
-                    type="time"
-                    value={form.time}
-                    onChange={(e) => setForm({ ...form, time: e.target.value })}
-                    required
-                    className="w-full border border-[#E6FAFF] rounded-xl px-4 py-2.5 text-[#1C1C1C] text-sm focus:outline-none focus:border-[#2695EB] focus:ring-2 focus:ring-[#E6FAFF] transition bg-gray-100"
-                  />
-                </div>
-              </div>
-
-              {/* Calculated usage preview */}
-              {form.reading &&
-                Number(form.reading) > Number(currentMinReading || 0) && (
-                  <div className="bg-[#E6FAFF] border border-[#2695EB]/20 rounded-xl px-4 py-3 flex justify-between items-center">
-                    <div>
-                      <p className="text-xs text-[#00377F] opacity-60">
-                        Calculated usage
-                      </p>
-                      <p className="text-lg font-semibold text-[#00377F]">
-                        {Math.round(
-                          (Number(form.reading) -
-                            Number(currentMinReading || 0)) *
-                            1000,
-                        )}{" "}
-                        L
-                      </p>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-xs text-[#00377F] opacity-60">
-                        Change
-                      </p>
-                      <p className="text-sm font-medium text-[#2695EB]">
-                        +
-                        {(
-                          Number(form.reading) - Number(currentMinReading || 0)
-                        ).toFixed(1)}{" "}
-                        m³
-                      </p>
-                    </div>
-                  </div>
-                )}
-
-              <div className="flex gap-3 pt-1">
                 <button
-                  type="button"
                   onClick={() => setShowModal(false)}
-                  className="flex-1 border border-[#E6FAFF] text-[#1C1C1C] text-sm font-medium py-2.5 rounded-xl hover:bg-[#F0EBE8] transition-colors"
+                  className="text-white opacity-60 hover:opacity-100 transition-opacity text-xl leading-none"
                 >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className={`flex-1 text-sm font-medium py-2.5 rounded-xl transition-all duration-200 ${
-                    submitted
-                      ? "bg-[#2695EB] text-white"
-                      : "bg-[#00377F] hover:bg-[#2695EB] text-white"
-                  }`}
-                >
-                  {submitted ? "Saved!" : "Save reading"}
+                  ×
                 </button>
               </div>
-            </form>
-          </div>
-        </div>
-      )}
+
+              {/* Modal Body */}
+              <form onSubmit={handleSubmit} className="px-6 py-5 space-y-4">
+                <div>
+                  <label className="block text-xs font-medium text-[#00377F] uppercase tracking-wide mb-1.5">
+                    Meter name
+                  </label>
+                  <select
+                    value={form.meterName}
+                    onChange={(e) =>
+                      setForm({
+                        ...form,
+                        meterName: e.target.value,
+                        reading: "",
+                      })
+                    }
+                    required
+                    className="w-full border border-[#E6FAFF] rounded-xl px-4 py-2.5 text-[#1C1C1C] text-sm focus:outline-none focus:border-[#2695EB] focus:ring-2 focus:ring-[#E6FAFF] transition bg-gray-100"
+                  >
+                    <option value="">Select meter</option>
+                    {waterMeters.map((meter) => (
+                      <option
+                        key={meter._id || meter.id || meter.meterName}
+                        value={meter.meterName}
+                      >
+                        {meter.meterName}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-[#00377F] uppercase tracking-wide mb-1.5">
+                    Meter reading (m³)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    min={nextMinReading}
+                    placeholder="e.g. 3920.0"
+                    value={form.reading}
+                    onChange={(e) =>
+                      setForm({ ...form, reading: e.target.value })
+                    }
+                    required
+                    className="w-full border border-[#E6FAFF] rounded-xl px-4 py-2.5 text-[#1C1C1C] text-sm focus:outline-none focus:border-[#2695EB] focus:ring-2 focus:ring-[#E6FAFF] transition bg-gray-100"
+                  />
+                  <p className="text-xs text-[#2695EB] mt-1 opacity-70">
+                    {lastReadingForActiveMeter
+                      ? `Must be greater than ${currentMinReading.toFixed(1)} m³`
+                      : "Enter a value greater than the previous reading"}
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-medium text-[#00377F] uppercase tracking-wide mb-1.5">
+                      Date
+                    </label>
+                    <input
+                      type="date"
+                      value={form.date}
+                      onChange={(e) =>
+                        setForm({ ...form, date: e.target.value })
+                      }
+                      required
+                      className="w-full border border-[#E6FAFF] rounded-xl px-4 py-2.5 text-[#1C1C1C] text-sm focus:outline-none focus:border-[#2695EB] focus:ring-2 focus:ring-[#E6FAFF] transition bg-gray-100"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-[#00377F] uppercase tracking-wide mb-1.5">
+                      Time
+                    </label>
+                    <input
+                      type="time"
+                      value={form.time}
+                      onChange={(e) =>
+                        setForm({ ...form, time: e.target.value })
+                      }
+                      required
+                      className="w-full border border-[#E6FAFF] rounded-xl px-4 py-2.5 text-[#1C1C1C] text-sm focus:outline-none focus:border-[#2695EB] focus:ring-2 focus:ring-[#E6FAFF] transition bg-gray-100"
+                    />
+                  </div>
+                </div>
+
+                {/* Calculated usage preview */}
+                {form.reading &&
+                  Number(form.reading) > Number(currentMinReading || 0) && (
+                    <div className="bg-[#E6FAFF] border border-[#2695EB]/20 rounded-xl px-4 py-3 flex justify-between items-center">
+                      <div>
+                        <p className="text-xs text-[#00377F] opacity-60">
+                          Calculated usage
+                        </p>
+                        <p className="text-lg font-semibold text-[#00377F]">
+                          {Math.round(
+                            (Number(form.reading) -
+                              Number(currentMinReading || 0)) *
+                              1000,
+                          )}{" "}
+                          L
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-xs text-[#00377F] opacity-60">
+                          Change
+                        </p>
+                        <p className="text-sm font-medium text-[#2695EB]">
+                          +
+                          {(
+                            Number(form.reading) -
+                            Number(currentMinReading || 0)
+                          ).toFixed(1)}{" "}
+                          m³
+                        </p>
+                      </div>
+                    </div>
+                  )}
+
+                <div className="flex gap-3 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setShowModal(false)}
+                    className="flex-1 border border-[#E6FAFF] text-[#1C1C1C] text-sm font-medium py-2.5 rounded-xl hover:bg-[#F0EBE8] transition-colors"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className={`flex-1 text-sm font-medium py-2.5 rounded-xl transition-all duration-200 ${
+                      submitted
+                        ? "bg-[#2695EB] text-white"
+                        : "bg-[#00377F] hover:bg-[#2695EB] text-white"
+                    }`}
+                  >
+                    {submitted ? "Saved!" : "Save reading"}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>,
+          document.body,
+        )}
     </div>
   );
 };
