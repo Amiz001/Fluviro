@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
+import { createPortal } from 'react-dom'
 import { activityAPI } from "../../../services/api";
 import { useAuth } from "../../../hooks/useAuth";
 import { Ico } from '../../../components/Icons'
@@ -113,7 +114,7 @@ function DetailModal({ activity, onClose }) {
   const reuse = REUSE_META[activity.reusability_status] || REUSE_META.not_reusable;
 
   return (
-    <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-[200] p-4 mo">
+    <div className="fixed inset-0 bg-black/55 flex items-center justify-center z-[200] p-4 mo">
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md mb overflow-hidden">
 
         {/* Header */}
@@ -202,7 +203,7 @@ function DetailModal({ activity, onClose }) {
 // DELETE CONFIRM MODAL
 function DeleteModal({ activity, onConfirm, onCancel, loading }) {
   return (
-    <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-[200] mo">
+    <div className="fixed inset-0 bg-black/55 flex items-center justify-center z-[200] mo">
       <div className="bg-white rounded-2xl p-8 w-80 shadow-2xl text-center mb">
         <div className="w-14 h-14 rounded-full bg-red-100 flex items-center justify-center mx-auto mb-4 text-red-500">
           <Ico n="trash" size={22} />
@@ -297,7 +298,7 @@ function ActivityFormModal({ mode, existing, onClose, onSave }) {
   };
 
   return (
-    <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-[200] p-4 mo">
+    <div className="fixed inset-0 bg-black/55 flex items-center justify-center z-[200] p-4 mo">
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-xl max-h-[92vh] flex flex-col mb">
 
         {/* Header */}
@@ -719,18 +720,22 @@ export default function ActivitiesPage() {
       </div>
 
       {/* ── Modals ── */}
-      {modal?.type === "view" && (
-        <DetailModal activity={modal.activity} onClose={() => setModal(null)} />
+      {modal?.type === "view" && createPortal(
+        <DetailModal activity={modal.activity} onClose={() => setModal(null)} />,
+        document.body
       )}
-      {modal?.type === "add" && (
-        <ActivityFormModal mode="add" onClose={() => setModal(null)} onSave={handleSave} />
+      {modal?.type === "add" && createPortal(
+        <ActivityFormModal mode="add" onClose={() => setModal(null)} onSave={handleSave} />,
+        document.body
       )}
-      {modal?.type === "edit" && (
-        <ActivityFormModal mode="edit" existing={modal.activity} onClose={() => setModal(null)} onSave={handleSave} />
+      {modal?.type === "edit" && createPortal(
+        <ActivityFormModal mode="edit" existing={modal.activity} onClose={() => setModal(null)} onSave={handleSave} />,
+        document.body
       )}
-      {modal?.type === "delete" && (
+      {modal?.type === "delete" && createPortal(
         <DeleteModal activity={modal.activity} loading={actionLoading}
-          onConfirm={() => handleDelete(modal.activity)} onCancel={() => setModal(null)} />
+          onConfirm={() => handleDelete(modal.activity)} onCancel={() => setModal(null)} />,
+          document.body
       )}
     </div>
   );

@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
+import { createPortal } from 'react-dom'
 import { userAPI } from '../../../services/api'
 import { useAuth } from '../../../hooks/useAuth'
 import { Ico, IcoMaterial } from '../../../components/Icons'
@@ -251,7 +252,7 @@ function ActivityCard({ua, onEdit, onDelete, idx, activities}){
 function DeleteModal({ua, onConfirm, onCancel, loading}){
   
   return (
-    <div className="absolute inset-0 bg-black/40 flex items-center justify-center z-20 transition-all duration-300">
+    <div className="absolute inset-0 bg-black/55 flex items-center justify-center z-20 transition-all duration-300">
       <div className="bg-white rounded-2xl p-8 w-80 shadow-2xl text-center mb">
         <div className="w-14 h-14 rounded-full bg-red-100 flex items-center justify-center mx-auto mb-4 text-red-500">
           <Ico n="trash" size={22}/>
@@ -336,7 +337,7 @@ function ActivityModal({mode, existing, onClose, onSave, refetch, activities}){
   const waterDisplay = form.is_custom ? null : (selMethod?.water_quantity ?? null);
 
   return (
-    <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4 mo">
+    <div className="fixed inset-0 bg-black/55 z-50 flex items-center justify-center p-4 mo">
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[92vh] flex flex-col mb">
 
         {/* Header */}
@@ -836,32 +837,34 @@ export default function ActivitiesPage({setModalOpen}){
       )}
 
       {/* ── Modals ── */}
-      {modal?.type === "add" && (
+      {modal?.type === "add" && createPortal(
         <ActivityModal 
           mode="add" 
           onClose={() => setModal(null)} 
           onSave={handleAdd} 
           activities={activities}
-        />
+        />, document.body
       )}
       
-      {modal?.type === "edit" && (
+      {modal?.type === "edit" && createPortal(
         <ActivityModal 
           mode="edit" 
           existing={modal.ua} 
           onClose={() => setModal(null)} 
           onSave={handleUpdate} 
           activities={activities}
-        />
+        />,
+        document.body
       )}
       
-      {modal?.type === "delete" && (
+      {modal?.type === "delete" && createPortal(
         <DeleteModal 
           ua={modal.ua} 
           loading={actLoad}
           onConfirm={handleDelete} 
           onCancel={() => setModal(null)} 
-        />
+        />,
+        document.body
       )} 
       
       {toast && <Toast msg={toast} onDone={() => setToast(null)} />} 
