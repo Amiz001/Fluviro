@@ -6,6 +6,8 @@ import {
   FaTrophy,
   FaBell,
 } from "react-icons/fa6";
+import { useAuth } from '../hooks/useAuth'
+import { useNavigate } from 'react-router-dom'
 
 function FontLoader() {
   useEffect(() => {
@@ -150,35 +152,43 @@ const metrics = [
   { num: "31%", label: "Avg Bill Reduction" },
 ];
 
-export default function AquaGuardLanding() {
+export default function Landing() {
+
+  const [scrolled, setScrolled] = useState(false);
+  const [profOpen, setProfOpen] = useState(false);
+  const profRef = useRef(null);
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    const h = () => setScrolled(window.scrollY > 40);
+    window.addEventListener("scroll", h, { passive: true });
+    return () => window.removeEventListener("scroll", h);
+  }, []);
+
+  useEffect(() => {
+    const h = (e) => { if (profRef.current && !profRef.current.contains(e.target)) setProfOpen(false); };
+    document.addEventListener("mousedown", h);
+    return () => document.removeEventListener("mousedown", h);
+  }, []);
+
   return (
     <div className="font-body bg-[#F5F9FC] text-[#0A1E2D] overflow-x-hidden">
       <FontLoader />
 
       {/* ── NAV ── */}
-      <nav
-        className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-14 py-5
-                      bg-[rgba(245,249,252,0.85)] backdrop-blur-md border-b border-[rgba(74,157,189,0.18)]"
-      >
+      <nav className={`fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-10 py-4 transition-all ${scrolled ? "bg-[rgba(245,249,252,0.85)] backdrop-blur-md" : "bg-transparent"}`}>
         {/* Logo */}
-        <a href="#" className="flex items-center gap-2.5 no-underline">
-          <div
-            className="w-9 h-9 rounded-[10px] bg-gradient-to-br from-[#7DC4E0] to-[#0D2D44]
-                          flex items-center justify-center text-lg"
-          >
-            💧
-          </div>
-          <span className="font-semibold text-[17px] text-[#0D2D44] tracking-tight">
-            AquaGuard
-          </span>
+        <a href="#home" className="">
+          <img src="./fluviro.png" className="w-30" />
         </a>
 
         {/* Center links */}
-        <ul className="absolute left-1/2 -translate-x-1/2 flex gap-10 list-none m-0 p-0">
-          {["Home", "Features", "Monitor", "Schedule", "Press"].map((l) => (
+        <ul className={`absolute left-1/2 -translate-x-1/2 flex gap-10 list-none m-0 px-10 py-4 rounded-full ${ scrolled ? "bg-transparent" : "bg-[rgba(245,249,252,0.85)] backdrop-blur-md border-b border-[rgba(74,157,189,0.18)]"}`}>
+          {["Home", "Features", "Monitor"].map((l) => (
             <li key={l}>
               <a
-                href="#"
+                href={`#${l.toLowerCase()}`}
                 className="text-[13px] font-normal uppercase tracking-wide text-[#2E5470]
                                      no-underline hover:text-[#0D2D44] transition-colors"
               >
@@ -189,9 +199,9 @@ export default function AquaGuardLanding() {
         </ul>
 
         {/* Actions */}
-        <div className="flex items-center gap-2.5">
+        {user === null ? (<div className="flex items-center gap-2.5">
           <a
-            href="#"
+            onClick={() => { navigate('/register')}}
             className="px-5 py-2.5 rounded-lg border-[1.5px] border-[#1A4A6B] text-[#0D2D44]
                         text-[13.5px] font-medium no-underline hover:bg-[#B8DDED]
                         hover:border-[#4A9DBD] transition-all"
@@ -199,28 +209,54 @@ export default function AquaGuardLanding() {
             Get Started
           </a>
           <a
-            href="#"
-            className="flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#0D2D44] text-white
+            onClick={() => { navigate('/login')}}
+            className="flex items-center gap-2 px-5 py-2.5 rounded-lg border-[1.5px] bg-[#0D2D44] text-white
                         text-[13.5px] font-medium no-underline hover:bg-[#1A4A6B]
                         hover:-translate-y-px hover:shadow-lg transition-all"
           >
             Sign Up
-            <span
-              className="w-6 h-6 rounded-full border border-white/40 bg-white/15
-                             flex items-center justify-center text-base leading-none"
-            >
-              +
-            </span>
           </a>
-        </div>
+        </div>) : (<div ref={profRef} className="relative">
+              <button onClick={() => setProfOpen(p => !p)}
+                style={{ display: "flex", alignItems: "center", gap: 8, background: "none", border: "none", cursor: "pointer", padding: "6px 14px 6px 6px", borderRadius: 99, transition: "background 0.15s" }}
+                onMouseEnter={e => e.currentTarget.style.background = "#E6EAFF"}
+                onMouseLeave={e => e.currentTarget.style.background = "transparent"}>
+                <div style={{ width: 34, height: 34, borderRadius: "50%", background: "linear-gradient(135deg,#00377F,#2695EB)", display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", fontSize: 13, fontWeight: 700 }}>
+                  {user.name?.[0]?.toUpperCase() || "U"}
+                </div>
+                <span style={{ fontSize: 13, fontWeight: 700, color: "#1C1C1C" }}>{user.name?.split(" ")[0]}</span>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#9CA3AF" strokeWidth="2.5"><path d="M6 9l6 6 6-6" /></svg>
+              </button>
+              {profOpen && (
+                <div className="prof-dd" style={{ position: "absolute", top: "calc(100% + 8px)", right: 0, width: 200, background: "#fff", borderRadius: 16, boxShadow: "0 12px 40px rgba(0,55,127,0.16)", border: "1px solid #E6EAFF", overflow: "hidden", zIndex: 100 }}>
+                  <div style={{ padding: "14px 16px", borderBottom: "1px solid #E6EAFF" }}>
+                    <p style={{ fontSize: 13, fontWeight: 700, color: "#1C1C1C" }}>{user.name}</p>
+                    <p style={{ fontSize: 11, color: "#9CA3AF", marginTop: 2 }}>{user.email}</p>
+                  </div>
+                  <button onClick={() => { setProfOpen(false); navigate(`/${user.role}/dashboard`); }}
+                    style={{ width: "100%", display: "flex", alignItems: "center", gap: 10, padding: "12px 16px", background: "none", border: "none", cursor: "pointer", fontSize: 13, fontWeight: 500, color: "#374151", textAlign: "left" }}
+                    onMouseEnter={e => e.currentTarget.style.background = "#E6EAFF"}
+                    onMouseLeave={e => e.currentTarget.style.background = "transparent"}>
+                    Dashboard
+                  </button>
+                  <button onClick={logout}
+                    style={{ width: "100%", display: "flex", alignItems: "center", gap: 10, padding: "12px 16px", background: "none", border: "none", cursor: "pointer", fontSize: 13, fontWeight: 600, color: "#ef4444", textAlign: "left" }}
+                    onMouseEnter={e => e.currentTarget.style.background = "#FEE2E2"}
+                    onMouseLeave={e => e.currentTarget.style.background = "transparent"}>
+                    Sign Out
+                  </button>
+                </div>
+              )}
+            </div>) 
+        }
       </nav>
 
       {/* ── HERO ── */}
-      <section className="min-h-screen grid grid-cols-2 pt-20">
+      <section id="home" className="min-h-screen grid grid-cols-2 pt-20 inset-0 bg-gradient-to-br from-[#DAEEF8]/60 via-[#EDF6FB] to-[#C8E8F5]/40">
         {/* LEFT — 3D waterfall image panel */}
-        <div className="relative overflow-hidden bg-[#EDF6FB]">
+        <div className="relative overflow-hidden">
           {/* Soft ambient gradient washes */}
-          <div className="absolute inset-0 bg-gradient-to-br from-[#DAEEF8]/60 via-[#EDF6FB] to-[#C8E8F5]/40 pointer-events-none" />
+          <div className="absolute pointer-events-none" />
           <div
             className="absolute -top-24 -left-16 w-[420px] h-[420px] rounded-full
                           bg-[radial-gradient(circle,rgba(184,221,237,0.45)_0%,transparent_70%)]
@@ -344,7 +380,7 @@ export default function AquaGuardLanding() {
             style={{ animationDelay: "0.4s" }}
           >
             <a
-              href="#"
+              onClick = {() => {navigate("/register")}}
               className="inline-flex items-center gap-2.5 px-8 py-4 rounded-xl
                           bg-[#0D2D44] text-white text-[15px] font-medium no-underline
                           shadow-[0_8px_28px_rgba(13,45,68,0.25)]
@@ -352,15 +388,9 @@ export default function AquaGuardLanding() {
                           hover:shadow-[0_14px_36px_rgba(13,45,68,0.3)] transition-all"
             >
               Get Started
-              <span
-                className="w-8 h-8 rounded-full border border-white/40 bg-white/15
-                               flex items-center justify-center text-lg"
-              >
-                +
-              </span>
             </a>
             <a
-              href="#"
+              href="#monitor"
               className="flex items-center gap-1.5 text-sm font-medium text-[#2E5470]
                           no-underline group hover:text-[#0D2D44] transition-colors"
             >
@@ -374,7 +404,7 @@ export default function AquaGuardLanding() {
       </section>
 
       {/* ── FEATURES ── */}
-      <section className="bg-white border-t border-[rgba(74,157,189,0.18)] px-14 py-20">
+      <section id="features" className="bg-white border-t border-[rgba(74,157,189,0.18)] px-14 py-20">
         <Reveal className="text-center mb-14">
           <p className="text-[11px] uppercase tracking-[1.5px] text-[#4A9DBD] font-medium mb-4">
             Everything You Need
@@ -435,7 +465,7 @@ export default function AquaGuardLanding() {
       </section>
 
       {/* ── HOW IT WORKS ── */}
-      <section className="bg-[#F5F9FC] px-14 py-24 relative overflow-hidden">
+      <section id="monitor" className="bg-[#F5F9FC] px-14 py-24 relative overflow-hidden">
         {/* ambient blob */}
         <div
           className="absolute top-0 right-0 w-96 h-96 rounded-full pointer-events-none
@@ -891,7 +921,7 @@ export default function AquaGuardLanding() {
       </section>
 
       {/* ── CTA BAND ── */}
-      <section className="bg-white px-14 py-24">
+      <section id="cta" className="bg-white px-14 py-24">
         <Reveal>
           <div
             className="relative bg-gradient-to-br from-[#0D2D44] to-[#1A4A6B]
@@ -919,7 +949,7 @@ export default function AquaGuardLanding() {
             </p>
             <div className="flex justify-center gap-3.5">
               <a
-                href="#"
+                onClick={() => { navigate('/register')}}
                 className="inline-flex items-center gap-2.5 px-8 py-4 rounded-xl
                             bg-[#7DC4E0] text-[#0D2D44] text-[15px] font-semibold no-underline
                             hover:bg-[#B8DDED] hover:-translate-y-0.5 transition-all
@@ -928,7 +958,7 @@ export default function AquaGuardLanding() {
                 Get Started →
               </a>
               <a
-                href="#"
+                onClick={() => { navigate('/register')}}
                 className="inline-flex items-center gap-2 px-8 py-4 rounded-xl
                             border border-white/30 text-white text-[15px] font-light no-underline
                             hover:border-white/70 hover:bg-white/6 transition-all"
@@ -945,7 +975,9 @@ export default function AquaGuardLanding() {
         className="bg-[#F5F9FC] border-t border-[rgba(74,157,189,0.18)]
                          px-14 py-10 flex items-center justify-between"
       >
-        <p className="text-[15px] font-semibold text-[#0D2D44]">💧 AquaGuard</p>
+        <a href="#home" className="">
+          <img src="./fluviro.png" className="w-30" />
+        </a>
         <div className="flex gap-7">
           {["Privacy", "Terms", "Contact", "Blog"].map((l) => (
             <a
@@ -958,7 +990,7 @@ export default function AquaGuardLanding() {
           ))}
         </div>
         <p className="text-[12.5px] text-[#6B98B8]">
-          © 2026 AquaGuard. All rights reserved.
+          © 2026 Fluvio All rights reserved.
         </p>
       </footer>
     </div>
