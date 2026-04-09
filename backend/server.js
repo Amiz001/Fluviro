@@ -21,7 +21,7 @@ import UserRoute from "./routes/UserRoute.js";
 import QualityLogRoute from "./routes/WaterLogRoute.js";
 
 dotenv.config();
-connectDB();
+await connectDB();
 
 const app = express();
 
@@ -45,7 +45,9 @@ app.use("/api/users", UserRoute);
 app.use("/api/dashboard", dashboardRoutes);
 
 const PORT = process.env.PORT || 8070;
-app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+if (!process.env.VERCEL) {
+	app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+	startReminderScheduler();
+}
 
-startReminderScheduler();
 export default app;
