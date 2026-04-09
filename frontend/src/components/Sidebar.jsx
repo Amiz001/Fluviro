@@ -140,8 +140,10 @@ export default function Sidebar({ active, onNav, onLogout, collapsed }) {
       {!collapsed && <p className="text-[10px] font-bold text-gray-400 tracking-widest uppercase px-5 mt-5 mb-2">General</p>}
 
       <div className={`flex flex-col gap-0.5 ${collapsed ? "px-2" : "px-3"} mb-4`}>
-        {[["Settings", "settings"], ["Help", "mail"], ["Logout", "logout"]].map(([l, ic]) => (
-          <button key={l} onClick={l === "Logout" ? onLogout : undefined}
+        {[ ["Profile", "user"], ["Logout", "logout"]].map(([l, ic]) => (
+          <button
+            key={l}
+            onClick={l === "Logout" ? onLogout : () => onNav("profile")}
             className={`nav-btn flex items-center ${collapsed ? "justify-center px-0" : "gap-3 px-3"} w-full py-2.5 rounded-xl text-sm font-semibold`}
             style={{ color: l === "Logout" ? "#ef4444" : "#6B7A99" }}>
             <Ico n={ic} size={18} />

@@ -7,8 +7,8 @@ export const authAPI = {
   register: (userData) => axiosInstance.post('/users/register', userData),
   logout: () => axiosInstance.post('/users/logout'),
   forgotPassword: (email) => axiosInstance.post('/users/forgot-password', { email }),
-  resetPassword: (token, password) => axiosInstance.post('/users/reset-password', { token, password }),
-  verifyEmail: (token) => axiosInstance.post('/users/verify-email', { token }),
+  resetPassword: (data) => axiosInstance.post('/users/reset-password', data),
+  verifyEmail: (data) => axiosInstance.post('/users/verify-email', data),
 };
 
 // User endpoints
@@ -24,6 +24,8 @@ export const userAPI = {
   }),
   getMySaving:() => axiosInstance.get('/users/my-saving'),  
   Leaderboard: () => axiosInstance.get('/users/leaderboard'),
+  verifyEmail: (data) => axiosInstance.post('/users/verify-email', data),
+  resendVerificationCode: (data) => axiosInstance.post('/users/resend-code', data),
 
   getReminders: () => axiosInstance.get("/user/reminders"),
   getWaterUsage: () => axiosInstance.get("/user/water-usage"),

@@ -6,7 +6,7 @@ const NAV = [
   { id: "users", label: "User Management", icon: "user" },
   {
     id: "Water Usage",
-    label: "Water Meter",
+    label: "Water Usage",
     icon: "usage",
     children: [
       { id: "usage-overview", label: "Meter Management" },
@@ -170,13 +170,12 @@ export default function Sidebar({ active, onNav, onLogout, collapsed }) {
         className={`flex flex-col gap-0.5 ${collapsed ? "px-2" : "px-3"} mb-4`}
       >
         {[
-          ["Settings", "settings"],
-          ["Help", "mail"],
+          ["Profile", "user"],
           ["Logout", "logout"],
         ].map(([l, ic]) => (
           <button
             key={l}
-            onClick={l === "Logout" ? onLogout : undefined}
+            onClick={l === "Logout" ? onLogout : () => onNav("profile")}
             className={`nav-btn flex items-center ${collapsed ? "justify-center px-0" : "gap-3 px-3"} w-full py-2.5 rounded-xl text-sm font-semibold`}
             style={{ color: l === "Logout" ? "#ef4444" : "#6B7A99" }}
           >

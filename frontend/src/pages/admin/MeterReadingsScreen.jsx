@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { adminAPI, meterAPI } from "../../services/api";
+import { Ico } from "../../components/Icons.jsx";
 
 const EMPTY_FILTERS = {
   email: "",
@@ -192,15 +193,6 @@ const MeterReadingsScreen = () => {
       </div>
       <div className="bg-white rounded-2xl border border-[#E6FAFF] p-5">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-          <div>
-            <h2 className="text-lg font-semibold text-[#1C1C1C]">
-              Meter Reading Management
-            </h2>
-            <p className="text-xs text-[#1C1C1C] opacity-50 mt-1">
-              View all meter readings submitted by users and manage them from
-              one place.
-            </p>
-          </div>
           <span className="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-semibold bg-[#E6FAFF] text-[#00377F] h-fit">
             {filteredReadings.length} records
           </span>
@@ -216,7 +208,7 @@ const MeterReadingsScreen = () => {
               setFilters((p) => ({ ...p, email: e.target.value }))
             }
             placeholder="Filter by user email"
-            className="bg-[#F1F2FC] border border-[#E6FAFF] rounded-xl px-4 py-2.5 text-sm"
+            className="bg-gray-100 border border-[#E6FAFF] rounded-xl px-4 py-2.5 text-sm"
           />
           <input
             type="text"
@@ -225,7 +217,7 @@ const MeterReadingsScreen = () => {
               setFilters((p) => ({ ...p, meterName: e.target.value }))
             }
             placeholder="Filter by meter name"
-            className="bg-[#F1F2FC] border border-[#E6FAFF] rounded-xl px-4 py-2.5 text-sm"
+            className="bg-gray-100 border border-[#E6FAFF] rounded-xl px-4 py-2.5 text-sm"
           />
           <input
             type="text"
@@ -234,7 +226,7 @@ const MeterReadingsScreen = () => {
               setFilters((p) => ({ ...p, location: e.target.value }))
             }
             placeholder="Filter by location"
-            className="bg-[#F1F2FC] border border-[#E6FAFF] rounded-xl px-4 py-2.5 text-sm"
+            className="bg-gray-100 border border-[#E6FAFF] rounded-xl px-4 py-2.5 text-sm"
           />
           <div className="flex gap-3">
             <button
@@ -246,7 +238,7 @@ const MeterReadingsScreen = () => {
             <button
               type="button"
               onClick={clearFilters}
-              className="flex-1 bg-[#F1F2FC] border border-[#E6FAFF] text-[#1C1C1C] text-sm font-medium px-5 py-2.5 rounded-xl hover:bg-[#E6FAFF] transition-colors"
+              className="flex-1 bg-gray-100 border border-[#E6FAFF] text-[#1C1C1C] text-sm font-medium px-5 py-2.5 rounded-xl hover:bg-[#E6FAFF] transition-colors"
             >
               Clear
             </button>

@@ -13,6 +13,10 @@ const OAuth2 = google.auth.OAuth2;
 
 // CREATE OAUTH2 TRANSPORTER
 const createTransporter = async () => {
+  const refreshToken = (process.env.GOOGLE_REFRESH_TOKEN || "")
+    .replace(/\s+/g, "")
+    .trim();
+
   const oauth2Client = new OAuth2(
     process.env.GOOGLE_CLIENT_ID,
     process.env.GOOGLE_CLIENT_SECRET,
@@ -20,7 +24,7 @@ const createTransporter = async () => {
   );
 
   oauth2Client.setCredentials({
-    refresh_token: process.env.GOOGLE_REFRESH_TOKEN,
+    refresh_token: refreshToken,
   });
 
   const accessToken = await oauth2Client.getAccessToken();
@@ -32,7 +36,7 @@ const createTransporter = async () => {
       user: process.env.EMAIL_USER,
       clientId: process.env.GOOGLE_CLIENT_ID,
       clientSecret: process.env.GOOGLE_CLIENT_SECRET,
-      refreshToken: process.env.GOOGLE_REFRESH_TOKEN,
+      refreshToken: refreshToken,
       accessToken: accessToken?.token,
     },
   });
@@ -114,9 +118,17 @@ try {
 
 export const verifyEmail = async (req, res) => {
   try {
-    const { email, code } = req.body;
+    const email = String(req.body?.email || "").trim().toLowerCase();
+    const code = String(req.body?.code || "").trim();
+
+    if (!email || !code) {
+      return res.status(400).json({ message: "Email and verification code are required." });
+    }
+
+    const escapedEmail = email.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
     const user = await Users.findOne({
-      email,
+      email: { $regex: `^${escapedEmail}$`, $options: "i" },
       verificationCode: code,
       verificationCodeExpires: { $gt: Date.now() },
     });
@@ -131,6 +143,51 @@ export const verifyEmail = async (req, res) => {
 
     res.json({ message: "Email verified successfully!" });
   } catch (err) {
+    res.status(500).json({ message: "Server error!" });
+  }
+};
+
+// RESEND VERIFICATION CODE
+export const resendVerificationCode = async (req, res) => {
+  try {
+    const email = String(req.body?.email || "").trim().toLowerCase();
+
+    if (!email) {
+      return res.status(400).json({ message: "Email is required." });
+    }
+
+    const escapedEmail = email.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const user = await Users.findOne({
+      email: { $regex: `^${escapedEmail}$`, $options: "i" },
+    });
+
+    if (!user) {
+      return res.status(404).json({ message: "User not found!" });
+    }
+
+    if (user.isVerified) {
+      return res.status(400).json({ message: "Email is already verified." });
+    }
+
+    const verificationCode = Math.floor(
+      100000 + Math.random() * 900000
+    ).toString();
+
+    user.verificationCode = verificationCode;
+    user.verificationCodeExpires = Date.now() + 10 * 60 * 1000;
+    await user.save();
+
+    const transporter = await createTransporter();
+    await transporter.sendMail({
+      from: `"Verification" <${process.env.EMAIL_USER}>`,
+      to: user.email,
+      subject: "Verify your email",
+      text: `Hi ${user.fname},\n\nYour verification code is: ${verificationCode}\nThis code will expire in 10 minutes.`,
+    });
+
+    res.json({ message: "Verification code resent successfully!" });
+  } catch (err) {
+    console.error("RESEND VERIFICATION ERROR:", err);
     res.status(500).json({ message: "Server error!" });
   }
 };
@@ -165,7 +222,10 @@ export const validateUser = async (req, res) => {
       { expiresIn: "2h" }
     );
 
-    res.json({ message: "Login successful!", token, user });
+    const safeUser = user.toObject();
+    delete safeUser.password;
+
+    res.json({ message: "Login successful!", token, user: safeUser });
   } catch (err) {
     res.status(500).json({ message: "Server error!" });
   }
@@ -184,18 +244,21 @@ export const forgotPassword = async (req, res) => {
     user.resetPasswordCodeExpires = Date.now() + 10 * 60 * 1000;
     await user.save();
 
+    const frontendBaseUrl = (process.env.FRONTEND_URL || "http://localhost:5173").replace(/\/$/, "");
+    const resetLink = `${frontendBaseUrl}/reset-password?email=${encodeURIComponent(email)}&code=${encodeURIComponent(resetCode)}`;
+
     const transporter = await createTransporter();
     await transporter.sendMail({
       from: `"Park Bay" <${process.env.EMAIL_USER}>`,
       to: email,
       subject: "Password Reset Code",
-      text: `Your password reset code is ${resetCode}`,
+      text: `Hi ${user.fname},\n\nUse this link to reset your password: ${resetLink}\n\nIf the link does not open, use this code: ${resetCode}\nThis link will expire in 10 minutes.`,
     });
 
-    res.json({ message: "Reset code sent to email" });
+    res.json({ message: "Password reset link sent to email" });
   } catch (err) {
-  console.error("FORGOT PASSWORD ERROR:", err); // 👈 ADD THIS
-  res.status(500).json({ message: err.message }); // 👈 show actual error
+  console.error("FORGOT PASSWORD ERROR:", err); // ADD THIS
+  res.status(500).json({ message: err.message }); // show actual error
 }
 };
 
@@ -225,11 +288,23 @@ export const resetPassword = async (req, res) => {
 // UPDATE PROFILE
 export const updateProfile = async (req, res) => {
   try {
-    const userId = req.user.id; // use token info
-    const updates = req.body;
-    if (updates.password) updates.password = await bcrypt.hash(updates.password, 10);
+    const userId = req.user.id;
 
-    const updatedUser = await Users.findByIdAndUpdate(userId, updates, { new: true });
+    // Only allow safe profile fields here; password changes are handled by changePassword.
+    const allowedFields = ["fname", "lname", "age", "no_of_family", "location", "profilePhoto"];
+    const updates = {};
+
+    for (const field of allowedFields) {
+      if (Object.prototype.hasOwnProperty.call(req.body, field)) {
+        updates[field] = req.body[field];
+      }
+    }
+
+    const updatedUser = await Users.findByIdAndUpdate(userId, updates, {
+      new: true,
+      runValidators: true,
+    }).select("-password");
+
     res.json({ message: "Profile updated!", user: updatedUser });
   } catch (err) {
     res.status(500).json({ message: "Server error!" });
@@ -253,8 +328,11 @@ export const updateProfileImage = async (req, res) => {
     const user = await Users.findById(userId);
     if (!user) return res.status(404).json({ message: "User not found" });
 
-    // multer-storage-cloudinary puts the Cloudinary URL in req.file.path
-    const cloudinaryUrl = req.file.path;
+    // multer/cloudinary can expose the uploaded URL under different keys.
+    const cloudinaryUrl = req.file.path || req.file.secure_url || req.file.url;
+    if (!cloudinaryUrl) {
+      return res.status(500).json({ message: "Uploaded image URL was not returned." });
+    }
     console.log("Cloudinary URL:", cloudinaryUrl);
 
     user.profilePhoto = cloudinaryUrl;
@@ -301,7 +379,7 @@ export const getUsers = async (req, res) => {
 // GET USER BY ID
 export const getUserById = async (req, res) => {
   try {
-    const user = await Users.findById(req.params.id);
+    const user = await Users.findById(req.params.id).select("-password");
 
     if (!user)
       return res.status(404).json({ message: "User not found!" });

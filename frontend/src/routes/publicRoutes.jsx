@@ -5,6 +5,7 @@ import Unauthorized from '../pages/Unauthorized'
 import Register from '../pages/Register'
 import ForgetPassword from '../pages/forgetPassword'
 import VerifyEmail from '../pages/verify-email'
+import ResetPassword from '../pages/resetPassword'
 
 const PublicRoutes = () => {
   return (
@@ -14,6 +15,7 @@ const PublicRoutes = () => {
       <Route path="/register" element={<Register />} />
       <Route path="/forgot-password" element={<ForgetPassword />} />
       <Route path="/verify-email" element={<VerifyEmail />} />
+      <Route path="/reset-password" element={<ResetPassword />} />
 
       <Route path="/unauthorized" element={<Unauthorized />} />
     </Routes>

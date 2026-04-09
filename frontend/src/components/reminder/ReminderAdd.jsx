@@ -359,7 +359,7 @@ export default function ReminderAdd({ onClose, onSave, reminder }) {
           <div style={styles.footer}>
             <div style={styles.footerNote}>
               <InfoIcon />
-              <span>Stuff with <span style={styles.required}>*</span> needs to be filled.</span>
+              <span><span style={styles.required}>*</span> fields are required.</span>
             </div>
             <div style={styles.btnGroup}>
               <button style={styles.cancelBtn} onClick={onClose}>Cancel</button>

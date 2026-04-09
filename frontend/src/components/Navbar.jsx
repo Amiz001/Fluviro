@@ -16,6 +16,7 @@ export default function Navbar({ user, notifs, setNotifs, onToggle, onSearch }) 
   const { logout } = useAuth();
   const unread = notifs.filter(n=>!n.read).length;
   const doLogout = ()=>{ setShowLogout(false); logout(); setToast("Logged out successfully"); };
+  const profileImageSrc = user?.profilePhoto;
 
   return (
     <>
@@ -52,8 +53,17 @@ export default function Navbar({ user, notifs, setNotifs, onToggle, onSearch }) 
         <div className="relative">
           <button onClick={()=>{ setShowProfile(p=>!p); setShowNotif(false); }}
             className={`flex items-center gap-2.5 pl-2 pr-3 py-1.5 rounded-xl transition-colors ${showProfile?"bg-[#E6EAFF]":"hover:bg-[#E6EAFF]"}`}>
-            {<div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#00377F] to-[#2695EB] flex items-center justify-center text-white text-xs font-bold">{user.fname.slice(0,2)}</div>}
-            {/*<img src={user.profilePhoto} className="w-10 h-10 rounded-full" />*/}
+            <div className="w-8 h-8 rounded-full overflow-hidden bg-gradient-to-br from-[#00377F] to-[#2695EB] flex items-center justify-center text-white text-xs font-bold">
+              {profileImageSrc ? (
+                <img
+                  src={profileImageSrc}
+                  alt="Profile"
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                user?.fname?.slice(0, 2)?.toUpperCase() || "U"
+              )}
+            </div>
             <div className="text-left leading-tight">
               <p className="text-sm font-bold text-[#1C1C1C]">{user.fname}</p>
               <p className="text-[11px] text-gray-400">{user.email}</p>

@@ -1,6 +1,6 @@
 import express from "express";
 import upload from "../middleware/upload.js";
-import { registerUser,verifyEmail, validateUser, updateProfile, updateProfileImage,forgotPassword, resetPassword, getUserByEmail, getUsers, getUserById, addUser, updateUser, deleteUser, getLeaderboard, getMySaving, changePassword} from "../controllers/UserController.js";
+import { registerUser,verifyEmail, resendVerificationCode, validateUser, updateProfile, updateProfileImage,forgotPassword, resetPassword, getUserByEmail, getUsers, getUserById, addUser, updateUser, deleteUser, getLeaderboard, getMySaving, changePassword} from "../controllers/UserController.js";
 import { verifyToken, isAdmin } from "../middleware/auth.js";
 
 const router = express.Router();
@@ -10,6 +10,7 @@ console.log("User routes loaded");
 // Public routes
 router.post("/register", upload.single("profilePhoto"),registerUser);
 router.post("/verify-email", verifyEmail);
+router.post("/resend-code", resendVerificationCode);
 router.post("/login", validateUser);
 router.get("/leaderboard", getLeaderboard);
 

@@ -10,6 +10,7 @@ import { reminderAPI } from "../../../services/api";
 import { useAuth } from "../../../hooks/useAuth";
 import { jwtDecode } from "jwt-decode";
 import Swal from "sweetalert2";
+import { createPortal } from "react-dom";
 
 // Main reminders dashboard page.
 const Reminders = () => {
@@ -391,17 +392,17 @@ const Reminders = () => {
         </aside>
       </div>
 
-      {showAddModal && (
+      {showAddModal && createPortal(
         <>
           {/* Add reminder modal */}
           <ReminderAdd
             onClose={() => setShowAddModal(false)}
             onSave={handleCreateReminder}
           />
-        </>
+        </>, document.body,
       )}
 
-      {showEditModal && editingReminder && (
+      {showEditModal && editingReminder && createPortal(
         <>
           {/* Edit reminder modal */}
           <ReminderEdit
@@ -412,7 +413,8 @@ const Reminders = () => {
             }}
             onSave={handleUpdateReminder}
           />
-        </>
+        </>,
+        document.body,
       )}
 
       {isSaving && <div className="text-sm text-slate-500">Saving changes...</div>}

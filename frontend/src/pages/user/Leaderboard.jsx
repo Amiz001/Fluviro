@@ -29,7 +29,7 @@ const Icon = ({ name, size = 16, style = {} }) => {
     award: (
       <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={style}>
         <circle cx="12" cy="8" r="6"/>
-        <path d="M15.477 12.89L17 22l-5-3-5 3 1.523-9.11"/>
+        <path d="M15.477 12.89L17 22l-5-3-4 3 1.523-9.11"/>
       </svg>
     ),
     trendUp: (
@@ -55,7 +55,7 @@ const styles = `
  
   .lb-root {
     font-family: 'Plus Jakarta Sans', sans-serif;
-    background: #E6EAFF;
+    background: #F1F2FC;
     min-height: 100vh;
     padding: 2rem;
     color: #1C1C1C;
@@ -506,7 +506,7 @@ export default function Leaderboard() {
               )}
             </div>
  
-            <div className="lb-podium-names">
+            <div className="lb-podium-names ml-12">
               {[top3[1], top3[0], top3[2]].map((u, i) =>
                 u ? (
                   <div key={u.userId} className="lb-podium-nc">
@@ -518,7 +518,7 @@ export default function Leaderboard() {
             </div>
           </div>
  
-          <hr className="lb-divider" />
+          <hr className="lb-divider mt-4 mb-4" />
  
           <div className="lb-mini">
             {top3.map((u) => (
@@ -540,14 +540,14 @@ export default function Leaderboard() {
             <span className="lb-time-pill">All Time</span>
           </div>
  
-          <div className="lb-col-heads">
+          <div className="lb-col-heads  gap-5">
             <span style={{ textAlign: "center" }}>Rank</span>
             <span>Member</span>
             <span>Progress</span>
             <span className="right">Saved</span>
           </div>
  
-          <div className="lb-rows">
+          <div className="lb-rows ">
             {leaderboardData.length === 0 ? (
               <p style={{ textAlign: "center", padding: "2rem 0", color: "#aaa", fontSize: "0.8rem" }}>
                 No data available

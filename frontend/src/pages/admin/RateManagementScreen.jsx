@@ -117,29 +117,21 @@ const RateManagementScreen = () => {
 		<div className="flex items-start justify-between mb-8 px-2">
           <div>
             <h1 className="text-[22px] font-bold text-[#1C1C1C] tracking-tight">
-              Rate Management
+              Tariff Rate Management
             </h1>
             <p className="text-sm text-gray-400 mt-0.5">Manage tariff tiers and service charges.</p>
           </div>    
         </div>
       <div className="bg-white rounded-2xl border border-[#E6FAFF] p-5">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-          <div>
-            <h2 className="text-lg font-semibold text-[#1C1C1C]">
-              Tariff Tier Management
-            </h2>
-            <p className="text-xs text-[#1C1C1C] opacity-50 mt-1">
-              Create and update water tariff tiers including min/max units, rate
-              per m3, and service charges.
-            </p>
-          </div>
+          
 
           <button
             type="button"
             onClick={() => ExportPDF.generateTariffReportPDF(sortedRates)}
             className="bg-[#00377F] hover:bg-[#2695EB] text-white text-sm font-medium px-5 py-2.5 rounded-xl transition-colors"
           >
-            Download Tariff PDF
+            Download Tariff Report
           </button>
         </div>
 

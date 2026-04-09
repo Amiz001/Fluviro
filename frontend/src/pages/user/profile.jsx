@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { createPortal } from "react-dom";
 import Toast from "../../components/Toast.jsx";
 import { useAuth } from "../../hooks/useAuth";
 import Sidebar from "../../components/Sidebar.jsx";
@@ -31,11 +32,15 @@ const avatarBg = (email = "") => AVATAR_COLORS[email.charCodeAt(0) % AVATAR_COLO
 // Reusable Modal
 function Modal({ open, onClose, gradientTitle, gradientSub, iconName, children }) {
   if (!open) return null;
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center" style={{ background: "rgba(0,0,0,0.38)" }}>
+  return createPortal(
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#1C1C1C]/55"
+    >
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md mx-4 overflow-hidden">
-        <div className="flex items-center gap-3.5 px-6 py-5"
-          style={{ background: "linear-gradient(135deg,#001a40 0%,#00377F 100%)" }}>
+        <div
+          className="flex items-center gap-3.5 px-6 py-5"
+          style={{ background: "linear-gradient(135deg,#001a40 0%,#00377F 100%)" }}
+        >
           <div className="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center flex-shrink-0">
             <Icon name={iconName} size={18} color="white" />
           </div>
@@ -43,14 +48,17 @@ function Modal({ open, onClose, gradientTitle, gradientSub, iconName, children }
             <p className="text-white font-bold text-sm">{gradientTitle}</p>
             <p className="text-blue-300 text-xs">{gradientSub}</p>
           </div>
-          <button onClick={onClose}
-            className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-colors">
+          <button
+            onClick={onClose}
+            className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-colors"
+          >
             <Icon name="close" size={13} color="white" />
           </button>
         </div>
         <div className="px-6 py-5">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -80,14 +88,26 @@ function PasswordInput({ placeholder, value, onChange }) {
 }
 
 // Action button row
-function ModalActions({ onCancel, onConfirm, confirmLabel, confirmIcon, danger }) {
+function ModalActions({
+  onCancel,
+  onConfirm,
+  confirmLabel,
+  confirmIcon,
+  danger,
+  confirmDisabled,
+}) {
   return (
     <div className="flex gap-2.5 mt-5">
-      <button onClick={onCancel}
+      <button
+        type="button"
+        onClick={onCancel}
         className="flex-1 py-2.5 rounded-xl border-2 border-gray-200 text-sm font-semibold text-gray-500 hover:border-gray-300 transition-colors">
         Cancel
       </button>
-      <button onClick={onConfirm}
+      <button
+        type="button"
+        onClick={onConfirm}
+        disabled={confirmDisabled}
         className="flex-1 py-2.5 rounded-xl text-sm font-semibold text-white flex items-center justify-center gap-2 transition-colors"
         style={danger
           ? { background: "#ef4444" }
@@ -112,7 +132,7 @@ function DetailRow({ label, value }) {
 
 // Main component
 export default function Profile() {
-  const { user } = useAuth(); 
+  const { user, setUser } = useAuth(); 
 
   const [toast, setToast] = useState(null);
   const [avatar, setAvatar] = useState(null);
@@ -126,6 +146,7 @@ export default function Profile() {
   const [form, setForm] = useState({ fname:"", lname:"", email:"", age:"", role:"", location:"", passwordChangedAt: null });
   const [draft, setDraft] = useState({});
   const [passwordData, setPasswordData] = useState({ current:"", newPass:"", confirm:"" });
+  const [updatingPassword, setUpdatingPassword] = useState(false);
 
   useEffect(() => {
     if (user) { setForm(user); setDraft(user); }
@@ -145,13 +166,24 @@ export default function Profile() {
   }, []);
 
   const initials = `${form?.fname?.[0] || ""}${form?.lname?.[0] || ""}`.toUpperCase();
+  const profileImageSrc = avatar || form?.profilePhoto;
+  const isAdminUser = String(form?.role || "").toLowerCase() === "admin";
 
   // Save profile (token auto-attached by axiosInstance) 
   const handleSave = async () => {
     try {
-      const res = await userAPI.updateProfile(draft); 
+      const payload = {
+        fname: draft?.fname ?? "",
+        lname: draft?.lname ?? "",
+        age: draft?.age ?? null,
+        no_of_family: draft?.no_of_family ?? null,
+        location: draft?.location ?? "",
+      };
+
+      const res = await userAPI.updateProfile(payload);
       setForm(res.data.user);
       setDraft(res.data.user);
+      setUser(res.data.user);
       setShowEdit(false);
       setToast("Profile updated successfully");
     } catch (err) {
@@ -161,11 +193,18 @@ export default function Profile() {
 
   // Change password (token auto-attached by axiosInstance)
   const handlePasswordUpdate = async () => {
+    if (!passwordData.current || !passwordData.newPass || !passwordData.confirm) {
+      setToast("Please fill all password fields");
+      return;
+    }
+
     if (passwordData.newPass !== passwordData.confirm) {
       setToast("Passwords do not match");
       return;
     }
+
     try {
+      setUpdatingPassword(true);
       await userAPI.changePassword({        
         currentPassword: passwordData.current,
         newPassword: passwordData.newPass,
@@ -176,6 +215,8 @@ export default function Profile() {
       setPasswordData({ current:"", newPass:"", confirm:"" });
     } catch (err) {
       setToast(err.response?.data?.message || "Error updating password");
+    } finally {
+      setUpdatingPassword(false);
     }
   };
 
@@ -194,6 +235,9 @@ export default function Profile() {
       formData.append("profilePhoto", file);
       const res = await userAPI.updateProfileImage(formData);
       setForm(prev => ({ ...prev, profilePhoto: res.data.user.profilePhoto }));
+      setDraft(prev => ({ ...prev, profilePhoto: res.data.user.profilePhoto }));
+      setUser(prev => ({ ...(prev || {}), profilePhoto: res.data.user.profilePhoto }));
+      setAvatar(null);
       setToast("Profile photo updated!");
     } catch (err) {
       setToast(err.response?.data?.message || "Failed to upload photo");
@@ -213,9 +257,9 @@ export default function Profile() {
             {/* Avatar */}
             <div className="relative flex-shrink-0">
               <div className="w-[88px] h-[88px] rounded-[22px] flex items-center justify-center overflow-hidden"
-                style={{ background: avatar ? "transparent" : avatarBg(form.email), border: "3px solid rgba(255,255,255,0.25)" }}>
-                {avatar
-                  ? <img src={avatar} className="w-full h-full object-cover" alt="avatar" />
+                style={{ background: profileImageSrc ? "transparent" : avatarBg(form.email), border: "3px solid rgba(255,255,255,0.25)" }}>
+                {profileImageSrc
+                  ? <img src={profileImageSrc} className="w-full h-full object-cover" alt="avatar" />
                   : <span className="text-2xl font-bold tracking-wide text-white">{initials}</span>}
               </div>
               <label htmlFor="avatar-upload"
@@ -323,26 +367,27 @@ export default function Profile() {
             </div>
           </div>
 
-          {/* Water Savings */}
-          <div className="bg-white rounded-2xl p-6" style={{ border: "1px solid #E8EAF2" }}>
-            <div className="flex items-center gap-2 mb-5">
-              <div className="w-8 h-8 rounded-xl flex items-center justify-center" style={{ background: "#E6EAFF" }}>
-                <Icon name="drop" size={14} color="#2695EB" />
+          {!isAdminUser && (
+            <div className="bg-white rounded-2xl p-6" style={{ border: "1px solid #E8EAF2" }}>
+              <div className="flex items-center gap-2 mb-5">
+                <div className="w-8 h-8 rounded-xl flex items-center justify-center" style={{ background: "#E6EAFF" }}>
+                  <Icon name="drop" size={14} color="#2695EB" />
+                </div>
+                <h3 className="text-xs font-bold uppercase tracking-widest text-gray-400">Water Savings</h3>
               </div>
-              <h3 className="text-xs font-bold uppercase tracking-widest text-gray-400">Water Savings</h3>
+              <div className="flex flex-col items-center justify-center py-6">
+                <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">Your Current Saving</p>
+                <div className="flex items-end gap-2">
+                  <span className="text-5xl font-bold tracking-tight" style={{ color: "#00377F" }}>{saving}</span>
+                  <span className="text-xl font-semibold text-gray-400 mb-1.5">L</span>
+                </div>
+                <div className="mt-4 w-full bg-gray-100 rounded-full h-2">
+                  <div className="h-2 rounded-full transition-all duration-700"
+                    style={{ width: `${Math.min((saving / 500) * 100, 100)}%`, background: "linear-gradient(90deg,#2695EB,#00377F)" }} />
+                </div>
+              </div>
             </div>
-            <div className="flex flex-col items-center justify-center py-6">
-              <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">Your Current Saving</p>
-              <div className="flex items-end gap-2">
-                <span className="text-5xl font-bold tracking-tight" style={{ color: "#00377F" }}>{saving}</span>
-                <span className="text-xl font-semibold text-gray-400 mb-1.5">L</span>
-              </div>
-              <div className="mt-4 w-full bg-gray-100 rounded-full h-2">
-                <div className="h-2 rounded-full transition-all duration-700"
-                  style={{ width: `${Math.min((saving / 500) * 100, 100)}%`, background: "linear-gradient(90deg,#2695EB,#00377F)" }} />
-              </div>
-            </div>
-          </div>
+          )}
 
         </div>
       </main>
@@ -398,7 +443,9 @@ export default function Profile() {
           </div>
         </div>
         <ModalActions onCancel={() => setShowPassword(false)} onConfirm={handlePasswordUpdate}
-          confirmLabel="Update Password" confirmIcon="check" />
+          confirmLabel={updatingPassword ? "Updating..." : "Update Password"}
+          confirmIcon="check"
+          confirmDisabled={updatingPassword} />
       </Modal>
 
       {/*  DELETE CONFIRM MODAL  */}

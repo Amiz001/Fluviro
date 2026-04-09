@@ -93,6 +93,7 @@ const buildDailyUsageArray = (
     const currentDayLastReading = Number(
       sortedReadings[sortedReadings.length - 1]?.reading,
     );
+    const currentDayFirstReading = Number(sortedReadings[0]?.reading);
 
     if (!Number.isFinite(currentDayLastReading)) {
       continue;
@@ -100,7 +101,9 @@ const buildDailyUsageArray = (
 
     const usage = Number.isFinite(previousDayLastReading)
       ? Math.max(currentDayLastReading - previousDayLastReading, 0)
-      : 0;
+      : Number.isFinite(currentDayFirstReading)
+        ? Math.max(currentDayLastReading - currentDayFirstReading, 0)
+        : 0;
 
     usageByDay[day - 1] = Number(usage.toFixed(2));
     previousDayLastReading = currentDayLastReading;
@@ -203,7 +206,7 @@ const CustomBarTooltip = ({ active, payload, label }) => {
 export default function UsagePatternScreen() {
   const { user } = useAuth();
   const [searchParams] = useSearchParams();
-  const [showMap, setShowMap] = useState(false);
+  const [showMap, setShowMap] = useState(true);
 
   const now = useMemo(() => new Date(), []);
   const queryMonth = Number(searchParams.get("month"));
@@ -591,16 +594,6 @@ export default function UsagePatternScreen() {
       {/* Calendar & Map */}
       <div className="flex gap-2 mb-6">
         <button
-          onClick={() => setShowMap(false)}
-          className={`text-xs font-medium px-4 py-2 rounded-lg transition-colors ${
-            !showMap
-              ? "bg-[#00377F] text-white"
-              : "bg-white text-[#1C1C1C] border border-[#E6FAFF] hover:bg-[#E6FAFF]"
-          }`}
-        >
-          Monthly intensity
-        </button>
-        <button
           onClick={() => setShowMap(true)}
           className={`text-xs font-medium px-4 py-2 rounded-lg transition-colors ${
             showMap
@@ -609,6 +602,16 @@ export default function UsagePatternScreen() {
           }`}
         >
           Geographic heatmap
+        </button>
+        <button
+          onClick={() => setShowMap(false)}
+          className={`text-xs font-medium px-4 py-2 rounded-lg transition-colors ${
+            !showMap
+              ? "bg-[#00377F] text-white"
+              : "bg-white text-[#1C1C1C] border border-[#E6FAFF] hover:bg-[#E6FAFF]"
+          }`}
+        >
+          Monthly intensity
         </button>
       </div>
 
@@ -873,18 +876,6 @@ export default function UsagePatternScreen() {
               <span className="text-[#00377F] font-medium">06:00</span> and{" "}
               <span className="text-[#00377F] font-medium">10:00</span>."
             </p>
-            <button className="mt-4 w-full flex items-center justify-center gap-2 bg-[#1C1C1C] hover:bg-[#00377F] text-white text-xs font-medium py-2.5 rounded-xl transition-colors">
-              <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
-                <path
-                  d="M2 10h9M6.5 2v6M4 6l2.5 2.5L9 6"
-                  stroke="white"
-                  strokeWidth="1.4"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-              Export Ledger
-            </button>
           </div>
         </div>
       </div>
