@@ -10,13 +10,12 @@ import dashboardRoutes from "./routes/DashboardRoutes.js";
 
 import meterRouter from "./routes/WaterMeterRoute.js";
 import usageRouter from "./routes/UsageLimitRoute.js";
-import userRouter from "./routes/UserRoute.js";
 
 import ActivityRoute from "./routes/ActivityRoute.js";
 import UserActivityRoute from "./routes/UserActivityRoute.js";
 
 import { startReminderScheduler } from "./services/ReminderService.js";
-import ReminderRoutes from "./routes/reminderRoutes.js";
+import ReminderRoutes from "./routes/ReminderRoutes.js";
 import NotificationRoutes from "./routes/NotificationRoutes.js";
 import UserRoute from "./routes/UserRoute.js";
 import QualityLogRoute from "./routes/WaterLogRoute.js";
