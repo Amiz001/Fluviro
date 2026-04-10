@@ -271,7 +271,7 @@ export default function Landing() {
           {/* 3D waterfall image — centred, floats gently */}
           <div className="absolute inset-0 flex items-center justify-center z-10">
             <img
-              src="/src/images/waterfall_image.png"
+              src="/waterfall_image.png"
               alt="3D floating waterfall island"
               className="w-[100%] max-w-[1500px] object-contain drop-shadow-2xl anim-drop
                          select-none pointer-events-none"
