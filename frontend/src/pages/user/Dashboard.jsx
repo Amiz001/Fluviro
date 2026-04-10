@@ -560,7 +560,7 @@ export default function Dashboard() {
       <div className="grid grid-cols-12 gap-4">
         <div className="col-span-5 bg-white rounded-2xl p-6 min-h-[280px]">
           <h3 className="text-base font-bold text-[#1C1C1C]">
-            Team Collaboration
+            Reminders & Notifications
           </h3>
 
           <div className="mt-4 h-[205px] overflow-y-auto pr-1">

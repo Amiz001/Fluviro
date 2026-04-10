@@ -214,7 +214,7 @@ export default function Landing() {
                         text-[13.5px] font-medium no-underline hover:bg-[#1A4A6B]
                         hover:-translate-y-px hover:shadow-lg transition-all"
           >
-            Sign Up
+            Sign In
           </a>
         </div>) : (<div ref={profRef} className="relative">
               <button onClick={() => setProfOpen(p => !p)}
