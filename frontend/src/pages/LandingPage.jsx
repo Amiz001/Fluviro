@@ -8,6 +8,7 @@ import {
 } from "react-icons/fa6";
 import { useAuth } from '../hooks/useAuth'
 import { useNavigate } from 'react-router-dom'
+import { motion, useMotionValue, useTransform, animate } from "framer-motion";
 
 function FontLoader() {
   useEffect(() => {
@@ -55,6 +56,18 @@ function FontLoader() {
   return null;
 }
 
+const Counter = ({ value }) => {
+  const count = useMotionValue(0);
+  const rounded = useTransform(count, (latest) => Math.floor(latest));
+
+  useEffect(() => {
+    const controls = animate(count, value, { duration: 1 });
+    return controls.stop;
+  }, [value]);
+
+  return <motion.span>{rounded}</motion.span>;
+};
+
 function useReveal() {
   const ref = useRef(null);
   const [visible, setVisible] = useState(false);
@@ -78,6 +91,7 @@ function useReveal() {
 
 function Reveal({ children, delay = 0, className = "" }) {
   const [ref, visible] = useReveal();
+
   return (
     <div
       ref={ref}
@@ -88,7 +102,7 @@ function Reveal({ children, delay = 0, className = "" }) {
         transition: `opacity 0.65s ease ${delay}ms, transform 0.65s ease ${delay}ms`,
       }}
     >
-      {children}
+      {typeof children === "function" ? children(visible) : children}
     </div>
   );
 }
@@ -156,6 +170,7 @@ export default function Landing() {
 
   const [scrolled, setScrolled] = useState(false);
   const [profOpen, setProfOpen] = useState(false);
+  const [activeSection, setActiveSection] = useState("home");
   const profRef = useRef(null);
   const { user, logout } = useAuth();
   const navigate = useNavigate();
@@ -172,25 +187,48 @@ export default function Landing() {
     return () => document.removeEventListener("mousedown", h);
   }, []);
 
+  useEffect(() => {
+  const handleScroll = () => {
+    const sections = ["home", "features", "monitor"];
+
+    let current = "home";
+
+    sections.forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) {
+        const offsetTop = el.offsetTop - 100;
+        if (window.scrollY >= offsetTop) {
+          current = id;
+        }
+      }
+    });
+
+    setActiveSection(current);
+  };
+
+  window.addEventListener("scroll", handleScroll);
+  return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
   return (
     <div className="font-body bg-[#F5F9FC] text-[#0A1E2D] overflow-x-hidden">
       <FontLoader />
 
       {/* ── NAV ── */}
-      <nav className={`fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-10 py-4 transition-all ${scrolled ? "bg-[rgba(245,249,252,0.85)] backdrop-blur-md" : "bg-transparent"}`}>
+      <nav className={`fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-10 py-4 transition-all ${scrolled ? "bg-[rgba(245,249,252,0.85)] backdrop-blur-md shadow-lg shadow-black/5 py-4" : "bg-transparent"}`}>
         {/* Logo */}
         <a href="#home" className="">
-          <img src="./fluviro.png" className="w-30" />
+          <h1 className="text-2xl capitalize font-black">Fluviro</h1>
         </a>
 
         {/* Center links */}
-        <ul className={`absolute left-1/2 -translate-x-1/2 flex gap-10 list-none m-0 px-10 py-4 rounded-full ${ scrolled ? "bg-transparent" : "bg-[rgba(245,249,252,0.85)] backdrop-blur-md border-b border-[rgba(74,157,189,0.18)]"}`}>
+        <ul className={`absolute left-1/2 -translate-x-1/2 flex gap-10 list-none m-0 px-10 py-4 rounded-full ${ scrolled ? "bg-transparent" : "bg-[rgba(245,249,252,0.85)] backdrop-blur-md border-1 border-[rgba(74,157,189,0.18)] shadow-lg shadow-black/5"}`}>
           {["Home", "Features", "Monitor"].map((l) => (
             <li key={l}>
               <a
                 href={`#${l.toLowerCase()}`}
-                className="text-[13px] font-normal uppercase tracking-wide text-[#2E5470]
-                                     no-underline hover:text-[#0D2D44] transition-colors"
+                className={`relative inline-block text-[13px] uppercase tracking-wide text-[#2E5470]
+                                     no-underline hover:text-[#0D2D44] transition-colors ${activeSection === l.toLowerCase() ? "font-bold text-[#0D2D44]" : "font-normal hover:after:scale-x-100 after:content-[''] after:absolute after:bottom-[-2px] after:left-0 after:right-0 after:h-0.5 after:bg-[#4A9DBD] after:scale-x-0 after:origin-center after:transition-transform after:duration-200"}`}
               >
                 {l}
               </a>
@@ -202,17 +240,17 @@ export default function Landing() {
         {user === null ? (<div className="flex items-center gap-2.5">
           <a
             onClick={() => { navigate('/register')}}
-            className="px-5 py-2.5 rounded-lg border-[1.5px] border-[#1A4A6B] text-[#0D2D44]
-                        text-[13.5px] font-medium no-underline hover:bg-[#B8DDED]
-                        hover:border-[#4A9DBD] transition-all"
+            className="px-5 py-2.5 w-30 rounded-lg border-[1.5px] border-[#1A4A6B] text-[#0D2D44]
+                        text-[13.5px] font-medium no-underline hover:bg-[#1A4A6B10]
+                        transition-all"
           >
             Get Started
           </a>
           <a
             onClick={() => { navigate('/login')}}
-            className="flex items-center gap-2 px-5 py-2.5 rounded-lg border-[1.5px] bg-[#0D2D44] text-white
-                        text-[13.5px] font-medium no-underline hover:bg-[#1A4A6B]
-                        hover:-translate-y-px hover:shadow-lg transition-all"
+            className="flex items-center justify-center w-30 gap-2 px-5 py-2.5 rounded-lg border-[1.5px] bg-[#0D2D44] text-white
+                        text-[13.5px] font-medium no-underline
+                        hover:shadow-lg transition-all"
           >
             Sign In
           </a>
@@ -449,17 +487,19 @@ export default function Landing() {
             key={m.label}
             delay={i * 80}
             className={`px-10 py-14 text-center
-                              ${i < metrics.length - 1 ? "border-r border-white/10" : ""}`}
+              ${i < metrics.length - 1 ? "border-r border-white/10" : ""}`}
           >
-            <p
-              className="gloock font-light text-[52px] text-[#B8DDED] leading-none
-                          tracking-[-1px] mb-2"
-            >
-              {m.num}
-            </p>
-            <p className="text-xs uppercase tracking-[0.8px] text-white/55">
-              {m.label}
-            </p>
+            {(visible) => (
+              <>
+                <p className="gloock font-light text-[52px] text-[#B8DDED] leading-none tracking-[-1px] mb-2">
+                  {visible && <Counter value={parseInt(m.num)} />}
+                </p>
+
+                <p className="text-xs uppercase tracking-[0.8px] text-white/55">
+                  {m.label}
+                </p>
+              </>
+            )}
           </Reveal>
         ))}
       </section>
