@@ -3,14 +3,12 @@ import { Ico } from './Icons.jsx'
 
 const NAV = [
   { id:"dashboard",  label:"Dashboard",   icon:"dashboard" },
-  { id:"leaderboard",  label:"Leaderboard",   icon:"leaderboard" },
   {
     id:"usage",
-    label:"Usage",
+    label:"Water Usage",
     icon:"usage",
     children:[
       { id:"usage", label:"Overview" },
-      { id:"all-readings", label:"All Readings" },
       { id:"usage-pattern", label:"Usage Pattern" },
       { id:"bill-calculation", label:"Bill Calculation" },
     ],
@@ -21,6 +19,7 @@ const NAV = [
       { id:"quality-activities",    label:"Activities" },
     ]
   },
+  { id:"leaderboard",  label:"Leaderboard",   icon:"leaderboard" },
   { id:"reminders",  label:"Reminders",   icon:"reminders" },
 ];
 
@@ -46,7 +45,7 @@ export default function Sidebar({ active, onNav, onLogout, collapsed }) {
         <div className="w-9 h-9 rounded-xl bg-[#00377F] flex items-center justify-center flex-shrink-0">
           <Ico n="droplet" size={17} cls="text-white" />
         </div>
-        {!collapsed && <span className="text-lg font-extrabold text-[#00377F] tracking-tight">Aqua</span>}
+        {!collapsed && <span className="text-lg font-extrabold text-[#00377F] tracking-tight">Fluviro</span>}
       </div>
 
       {!collapsed && <p className="text-[10px] font-bold text-gray-400 tracking-widest uppercase px-5 mb-2">Menu</p>}

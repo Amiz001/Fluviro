@@ -3,7 +3,6 @@ import { Ico } from "./Icons.jsx";
 
 const NAV = [
   { id: "dashboard", label: "Dashboard", icon: "dashboard" },
-  { id: "users", label: "User Management", icon: "user" },
   {
     id: "Water Usage",
     label: "Water Usage",
@@ -15,6 +14,7 @@ const NAV = [
     ],
   },
   { id: "activities", label: "Activities", icon: "droplet" },
+  { id: "users", label: "User Management", icon: "user" },
 ];
 
 export default function Sidebar({ active, onNav, onLogout, collapsed }) {
@@ -34,7 +34,7 @@ export default function Sidebar({ active, onNav, onLogout, collapsed }) {
         </div>
         {!collapsed && (
           <span className="text-lg font-extrabold text-[#00377F] tracking-tight">
-            Aqua
+            Fluviro
           </span>
         )}
       </div>

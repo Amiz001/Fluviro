@@ -1,6 +1,5 @@
 import Users from "../models/User.js";
 import UsageLimit from "../models/UsageLimit.js";
-//import WaterBill from "../models/WaterBill.js";
 import MeterReading from "../models/MeterReading.js";
 
 import bcrypt from "bcryptjs";
@@ -11,6 +10,136 @@ import { google } from "googleapis";
 
 const OAuth2 = google.auth.OAuth2;
 
+const escapeHtml = (value) =>
+  String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/\"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+
+const EMAIL_STYLE = {
+  colors: {
+    brand: "#185FA5",
+    brandLight: "#E6F1FB",
+    brandDark: "#0C447C",
+    textPrimary: "#0F172A",
+    textSecondary: "#475569",
+    textMuted: "#94A3B8",
+    textWhite: "#FFFFFF",
+    bgPage: "#F4F6F9",
+    bgCard: "#FFFFFF",
+    bgFooter: "#F8FAFC",
+    borderLight: "#F1F5F9",
+    borderCard: "#E2E8F0",
+  },
+};
+
+const buildBrandedEmail = ({
+  preTitle,
+  title,
+  greetingName,
+  intro,
+  summaryRows,
+  ctaText,
+  ctaHref,
+  ctaCaption,
+  detailsLabel,
+  footerText,
+}) => {
+  const safeName = escapeHtml(greetingName || "User");
+  const safePreTitle = escapeHtml(preTitle || "Notification");
+  const safeTitle = escapeHtml(title || "Email Alert");
+  const safeIntro = escapeHtml(intro || "");
+  const safeCtaText = escapeHtml(ctaText || "View details");
+  const safeCtaHref = escapeHtml(ctaHref || "#");
+  const safeCtaCaption = escapeHtml(ctaCaption || "");
+  const safeDetailsLabel = escapeHtml(detailsLabel || "Details");
+  const showCta = Boolean(ctaText && ctaHref);
+  const safeFooter = escapeHtml(
+    footerText || "This is a system-generated email.",
+  );
+
+  const rowsHtml = (summaryRows || [])
+    .map((row) => {
+      const label = escapeHtml(row?.label || "");
+      const value = escapeHtml(row?.value || "");
+      const isLink = Boolean(row?.isLink);
+      const isHighlight = Boolean(row?.highlight);
+      return `
+        <p style="margin:0 0 8px;font-size:13px;color:${EMAIL_STYLE.colors.textSecondary};">
+          ${label}: 
+          ${
+            isLink
+              ? `<a href="${value}" style="font-size:13px;color:${EMAIL_STYLE.colors.brand};text-decoration:none;">${value}</a>`
+              : isHighlight
+                ? `<span style="display:inline-block;font-size:13px;color:${EMAIL_STYLE.colors.brandDark};font-weight:700;background:${EMAIL_STYLE.colors.brandLight};padding:3px 10px;border-radius:20px;letter-spacing:0.2px;">${value}</span>`
+                : `<strong style="font-size:13px;color:${EMAIL_STYLE.colors.textPrimary};font-weight:700;">${value}</strong>`
+          }
+        </p>
+      `;
+    })
+    .join("");
+
+  return `
+    <div style="margin:0;padding:32px 16px;background:${EMAIL_STYLE.colors.bgPage};font-family:Arial,sans-serif;">
+      <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="max-width:560px;margin:0 auto;background:${EMAIL_STYLE.colors.bgCard};border:1px solid ${EMAIL_STYLE.colors.borderCard};border-radius:14px;overflow:hidden;">
+        <tr>
+          <td style="padding:28px 28px 0;">
+            <table cellspacing="0" cellpadding="0" border="0">
+              <tr>
+                <td style="background:${EMAIL_STYLE.colors.brandLight};border-radius:6px;width:28px;height:28px;text-align:center;vertical-align:middle;padding:0 7px;">💧</td>
+                <td style="padding-left:8px;font-size:13px;font-weight:700;color:${EMAIL_STYLE.colors.brand};letter-spacing:0.3px;">Fluviro</td>
+              </tr>
+            </table>
+
+            <p style="margin:20px 0 4px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:${EMAIL_STYLE.colors.textMuted};">${safePreTitle}</p>
+            <h1 style="margin:0 0 10px;font-size:22px;font-weight:700;color:${EMAIL_STYLE.colors.textPrimary};line-height:1.3;">${safeTitle}</h1>
+            <p style="margin:0 0 24px;font-size:14px;color:${EMAIL_STYLE.colors.textSecondary};line-height:1.6;">
+              Hello <strong style="color:${EMAIL_STYLE.colors.textPrimary};">${safeName}</strong>, ${safeIntro}
+            </p>
+          </td>
+        </tr>
+        ${
+          showCta
+            ? `<tr>
+          <td style="padding:0 28px 24px;">
+            <a href="${safeCtaHref}" style="display:block;text-align:center;background:${EMAIL_STYLE.colors.brand};color:${EMAIL_STYLE.colors.textWhite};font-size:14px;font-weight:700;padding:13px 24px;border-radius:8px;text-decoration:none;letter-spacing:0.2px;">
+              ${safeCtaText}
+            </a>
+            <p style="margin:10px 0 0;font-size:12px;color:${EMAIL_STYLE.colors.textMuted};text-align:center;">
+              ${safeCtaCaption}
+            </p>
+          </td>
+        </tr>`
+            : ""
+        }
+        <tr>
+          <td style="padding:0 28px;">
+            <div style="border-top:1px solid ${EMAIL_STYLE.colors.borderLight};"></div>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:20px 28px;">
+            <p style="margin:0 0 12px;font-size:11px;font-weight:700;color:${EMAIL_STYLE.colors.textMuted};text-transform:uppercase;letter-spacing:0.8px;">${safeDetailsLabel}</p>
+            ${rowsHtml}
+          </td>
+        </tr>
+        <tr>
+          <td style="background:${EMAIL_STYLE.colors.bgFooter};border-top:1px solid ${EMAIL_STYLE.colors.borderLight};padding:16px 28px;">
+            <table width="100%" cellspacing="0" cellpadding="0" border="0">
+              <tr>
+                <td style="font-size:12px;color:${EMAIL_STYLE.colors.textMuted};">${safeFooter}</td>
+                <td style="text-align:right;font-size:12px;color:${EMAIL_STYLE.colors.textMuted};">Unsubscribe</td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+      </table>
+    </div>
+  `;
+};
+
 // CREATE OAUTH2 TRANSPORTER
 const createTransporter = async () => {
   const refreshToken = (process.env.GOOGLE_REFRESH_TOKEN || "")
@@ -20,7 +149,7 @@ const createTransporter = async () => {
   const oauth2Client = new OAuth2(
     process.env.GOOGLE_CLIENT_ID,
     process.env.GOOGLE_CLIENT_SECRET,
-    process.env.GOOGLE_REDIRECT_URI
+    process.env.GOOGLE_REDIRECT_URI,
   );
 
   oauth2Client.setCredentials({
@@ -47,8 +176,8 @@ export const registerUser = async (req, res) => {
   try {
     const { name, email, password, role } = req.body;
 
-      const fname = name?.split(" ")[0] || "";
-      const lname = name?.split(" ").slice(1).join(" ") || "";
+    const fname = name?.split(" ")[0] || "";
+    const lname = name?.split(" ").slice(1).join(" ") || "";
 
     const existingUser = await Users.findOne({ email });
     if (existingUser)
@@ -69,7 +198,7 @@ export const registerUser = async (req, res) => {
     const assignedRole = role || "user";
 
     const verificationCode = Math.floor(
-      100000 + Math.random() * 900000
+      100000 + Math.random() * 900000,
     ).toString();
 
     const user = new Users({
@@ -77,7 +206,7 @@ export const registerUser = async (req, res) => {
       lname,
       age: null,
       no_of_family: null,
-      location:"",
+      location: "",
       email,
       password: hashedPassword,
       profilePhoto,
@@ -91,18 +220,42 @@ export const registerUser = async (req, res) => {
 
     await user.save();
 
-
-try {
-  const transporter = await createTransporter();
-  await transporter.sendMail({
-    from: `"Verification" <${process.env.EMAIL_USER}>`,
-    to: email,
-    subject: "Verify your email",
-    text: `Hi ${fname},\n\nYour verification code is: ${verificationCode}\nThis code will expire in 10 minutes.`,
-  });
-} catch (emailErr) {
-  console.error("Email Error:", emailErr.message);
-}
+    try {
+      const transporter = await createTransporter();
+      const frontendBaseUrl = (
+        process.env.FRONTEND_URL || "http://localhost:5173"
+      ).replace(/\/$/, "");
+      const verificationLink = `${frontendBaseUrl}/verify-email?email=${encodeURIComponent(email)}`;
+      const verificationHtml = buildBrandedEmail({
+        preTitle: "Email verification",
+        title: "Confirm your account",
+        greetingName: fname || "User",
+        intro: "use the details below to complete your registration.",
+        summaryRows: [
+          {
+            label: "Verification Code",
+            value: verificationCode,
+            highlight: true,
+          },
+          { label: "Email", value: email },
+          { label: "Expires", value: "10 minutes" },
+        ],
+        ctaText: "",
+        ctaHref: "",
+        ctaCaption: "",
+        detailsLabel: "Account details",
+        footerText: "This is a system-generated verification email.",
+      });
+      await transporter.sendMail({
+        from: `"Verification" <${process.env.EMAIL_USER}>`,
+        to: email,
+        subject: "Verify your email",
+        text: `Hi ${fname},\n\nYour verification code is: ${verificationCode}\nThis code will expire in 10 minutes.`,
+        html: verificationHtml,
+      });
+    } catch (emailErr) {
+      console.error("Email Error:", emailErr.message);
+    }
 
     res.status(201).json({
       message: "User registered successfully!",
@@ -118,11 +271,15 @@ try {
 
 export const verifyEmail = async (req, res) => {
   try {
-    const email = String(req.body?.email || "").trim().toLowerCase();
+    const email = String(req.body?.email || "")
+      .trim()
+      .toLowerCase();
     const code = String(req.body?.code || "").trim();
 
     if (!email || !code) {
-      return res.status(400).json({ message: "Email and verification code are required." });
+      return res
+        .status(400)
+        .json({ message: "Email and verification code are required." });
     }
 
     const escapedEmail = email.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -150,7 +307,9 @@ export const verifyEmail = async (req, res) => {
 // RESEND VERIFICATION CODE
 export const resendVerificationCode = async (req, res) => {
   try {
-    const email = String(req.body?.email || "").trim().toLowerCase();
+    const email = String(req.body?.email || "")
+      .trim()
+      .toLowerCase();
 
     if (!email) {
       return res.status(400).json({ message: "Email is required." });
@@ -170,7 +329,7 @@ export const resendVerificationCode = async (req, res) => {
     }
 
     const verificationCode = Math.floor(
-      100000 + Math.random() * 900000
+      100000 + Math.random() * 900000,
     ).toString();
 
     user.verificationCode = verificationCode;
@@ -178,11 +337,36 @@ export const resendVerificationCode = async (req, res) => {
     await user.save();
 
     const transporter = await createTransporter();
+    const frontendBaseUrl = (
+      process.env.FRONTEND_URL || "http://localhost:5173"
+    ).replace(/\/$/, "");
+    const verificationLink = `${frontendBaseUrl}/verify-email?email=${encodeURIComponent(user.email)}`;
+    const verificationHtml = buildBrandedEmail({
+      preTitle: "Email verification",
+      title: "Confirm your account",
+      greetingName: user.fname || "User",
+      intro: "use the details below to verify your account.",
+      summaryRows: [
+        {
+          label: "Verification Code",
+          value: verificationCode,
+          highlight: true,
+        },
+        { label: "Email", value: user.email },
+        { label: "Expires", value: "10 minutes" },
+      ],
+      ctaText: "",
+      ctaHref: "",
+      ctaCaption: "",
+      detailsLabel: "Account details",
+      footerText: "This is a system-generated verification email.",
+    });
     await transporter.sendMail({
       from: `"Verification" <${process.env.EMAIL_USER}>`,
       to: user.email,
       subject: "Verify your email",
       text: `Hi ${user.fname},\n\nYour verification code is: ${verificationCode}\nThis code will expire in 10 minutes.`,
+      html: verificationHtml,
     });
 
     res.json({ message: "Verification code resent successfully!" });
@@ -192,15 +376,13 @@ export const resendVerificationCode = async (req, res) => {
   }
 };
 
-
 // LOGIN
 export const validateUser = async (req, res) => {
   try {
     const { email, password } = req.body;
 
     const user = await Users.findOne({ email });
-    if (!user)
-      return res.status(404).json({ message: "Invalid Credentials!" });
+    if (!user) return res.status(404).json({ message: "Invalid Credentials!" });
 
     if (!user.isVerified)
       return res
@@ -219,7 +401,7 @@ export const validateUser = async (req, res) => {
         profilePhoto: user.profilePhoto,
       },
       process.env.JWT_SECRET,
-      { expiresIn: "2h" }
+      { expiresIn: "2h" },
     );
 
     const safeUser = user.toObject();
@@ -244,22 +426,42 @@ export const forgotPassword = async (req, res) => {
     user.resetPasswordCodeExpires = Date.now() + 10 * 60 * 1000;
     await user.save();
 
-    const frontendBaseUrl = (process.env.FRONTEND_URL || "http://localhost:5173").replace(/\/$/, "");
+    const frontendBaseUrl = (
+      process.env.FRONTEND_URL || "http://localhost:5173"
+    ).replace(/\/$/, "");
     const resetLink = `${frontendBaseUrl}/reset-password?email=${encodeURIComponent(email)}&code=${encodeURIComponent(resetCode)}`;
 
     const transporter = await createTransporter();
+    const resetHtml = buildBrandedEmail({
+      preTitle: "Security Alert",
+      title: "Password Reset Request",
+      greetingName: user.fname || "User",
+      intro:
+        "We received a password reset request for your account. Use the link and code below. This request expires in 10 minutes.",
+      summaryRows: [
+        { label: "Reset Link", value: resetLink, isLink: true },
+        { label: "Reset Code", value: resetCode },
+        { label: "Expires", value: "10 minutes" },
+      ],
+      ctaText: "Reset my password",
+      ctaHref: resetLink,
+      ctaCaption: "Link and code expire in 10 minutes",
+      detailsLabel: "Account details",
+      footerText: "If you did not request this, you can ignore this email.",
+    });
     await transporter.sendMail({
       from: `"Park Bay" <${process.env.EMAIL_USER}>`,
       to: email,
       subject: "Password Reset Code",
       text: `Hi ${user.fname},\n\nUse this link to reset your password: ${resetLink}\n\nIf the link does not open, use this code: ${resetCode}\nThis link will expire in 10 minutes.`,
+      html: resetHtml,
     });
 
     res.json({ message: "Password reset link sent to email" });
   } catch (err) {
-  console.error("FORGOT PASSWORD ERROR:", err); // ADD THIS
-  res.status(500).json({ message: err.message }); // show actual error
-}
+    console.error("FORGOT PASSWORD ERROR:", err); // ADD THIS
+    res.status(500).json({ message: err.message }); // show actual error
+  }
 };
 
 //RESET PASSWORD
@@ -272,7 +474,8 @@ export const resetPassword = async (req, res) => {
       resetPasswordCodeExpires: { $gt: Date.now() },
     });
 
-    if (!user) return res.status(400).json({ message: "Invalid or expired code!" });
+    if (!user)
+      return res.status(400).json({ message: "Invalid or expired code!" });
 
     user.password = await bcrypt.hash(newPassword, 10);
     user.resetPasswordCode = undefined;
@@ -291,7 +494,14 @@ export const updateProfile = async (req, res) => {
     const userId = req.user.id;
 
     // Only allow safe profile fields here; password changes are handled by changePassword.
-    const allowedFields = ["fname", "lname", "age", "no_of_family", "location", "profilePhoto"];
+    const allowedFields = [
+      "fname",
+      "lname",
+      "age",
+      "no_of_family",
+      "location",
+      "profilePhoto",
+    ];
     const updates = {};
 
     for (const field of allowedFields) {
@@ -319,7 +529,7 @@ export const updateProfileImage = async (req, res) => {
 
     console.log("=== updateProfileImage called ===");
     console.log("userId:", userId);
-    console.log("req.file:", req.file);   // if this is undefined, multer isn't receiving the file
+    console.log("req.file:", req.file); // if this is undefined, multer isn't receiving the file
 
     if (!req.file) {
       return res.status(400).json({ message: "No image provided" });
@@ -331,7 +541,9 @@ export const updateProfileImage = async (req, res) => {
     // multer/cloudinary can expose the uploaded URL under different keys.
     const cloudinaryUrl = req.file.path || req.file.secure_url || req.file.url;
     if (!cloudinaryUrl) {
-      return res.status(500).json({ message: "Uploaded image URL was not returned." });
+      return res
+        .status(500)
+        .json({ message: "Uploaded image URL was not returned." });
     }
     console.log("Cloudinary URL:", cloudinaryUrl);
 
@@ -353,8 +565,7 @@ export const getUserByEmail = async (req, res) => {
     const { email } = req.params;
     const user = await Users.findOne({ email });
 
-    if (!user)
-      return res.status(404).json({ message: "User not found!" });
+    if (!user) return res.status(404).json({ message: "User not found!" });
 
     res.json(user);
   } catch (err) {
@@ -381,8 +592,7 @@ export const getUserById = async (req, res) => {
   try {
     const user = await Users.findById(req.params.id).select("-password");
 
-    if (!user)
-      return res.status(404).json({ message: "User not found!" });
+    if (!user) return res.status(404).json({ message: "User not found!" });
 
     res.json(user);
   } catch (err) {
@@ -448,8 +658,7 @@ export const deleteUser = async (req, res) => {
     const userId = req.params.id;
 
     const user = await Users.findByIdAndDelete(userId);
-    if (!user)
-      return res.status(404).json({ message: "User not found" });
+    if (!user) return res.status(404).json({ message: "User not found" });
 
     res.json({ message: "User deleted successfully" });
   } catch (err) {
@@ -460,11 +669,8 @@ export const deleteUser = async (req, res) => {
 //leaderboard
 
 export const getLeaderboard = async (req, res) => {
-  
-
   try {
-
-   console.log("Leaderboard Hit");
+    console.log("Leaderboard Hit");
     const users = await Users.find();
     console.log("Users count:", users.length);
 
@@ -477,14 +683,12 @@ export const getLeaderboard = async (req, res) => {
 
           //if (!latestReading) return null;
           if (!latestReading) {
-             console.log("No reading for user:", user._id);
-             return null;
+            console.log("No reading for user:", user._id);
+            return null;
           }
-
 
           const limitData = await UsageLimit.findOne({
             userId: user._id,
-            
           });
 
           //if (!limitData) return null;
@@ -503,15 +707,15 @@ export const getLeaderboard = async (req, res) => {
           const savings = limit - usage;
 
           return {
-  userId: user._id,
-  name: `${user.fname} ${user.lname}`,
-  savings: savings > 0 ? savings : 0,
-};
+            userId: user._id,
+            name: `${user.fname} ${user.lname}`,
+            savings: savings > 0 ? savings : 0,
+          };
         } catch (err) {
           console.error(`Error for user ${user.email}:`, err);
           return null;
         }
-      })
+      }),
     );
 
     const top5 = leaderboard
@@ -534,7 +738,9 @@ export const getMySaving = async (req, res) => {
   try {
     const userId = req.user.id;
 
-    const latestReading = await MeterReading.findOne({ userId }).sort({ timeStamp: -1 });
+    const latestReading = await MeterReading.findOne({ userId }).sort({
+      timeStamp: -1,
+    });
     const limitData = await UsageLimit.findOne({ userId });
 
     const usage = latestReading ? Number(latestReading.reading) : 0;
@@ -545,9 +751,8 @@ export const getMySaving = async (req, res) => {
     res.json({
       usage,
       limit,
-      savings: savings > 0 ? savings : 0
+      savings: savings > 0 ? savings : 0,
     });
-
   } catch (err) {
     res.status(500).json({ message: "Error fetching saving" });
   }
@@ -560,8 +765,7 @@ export const changePassword = async (req, res) => {
     const { currentPassword, newPassword } = req.body;
 
     const user = await Users.findById(userId);
-    if (!user)
-      return res.status(404).json({ message: "User not found" });
+    if (!user) return res.status(404).json({ message: "User not found" });
 
     // check current password
     const isMatch = await bcrypt.compare(currentPassword, user.password);
@@ -576,7 +780,6 @@ export const changePassword = async (req, res) => {
     await user.save();
 
     res.json({ message: "Password updated successfully" });
-
   } catch (err) {
     res.status(500).json({ message: "Server error" });
   }

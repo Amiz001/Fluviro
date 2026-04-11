@@ -66,10 +66,10 @@ export default function AquaRegister() {
       {/* MAIN CARD */}
       <div className="w-full max-w-6xl h-[90vh] bg-white rounded-2xl overflow-hidden flex shadow-xl border border-[#D7E8F2]">
         {/* LEFT PANEL */}
-        <div className="w-1/2 flex flex-col justify-center px-16 overflow-y-auto">
+        <div className="w-1/2 flex flex-col justify-start px-16 py-10 overflow-y-auto">
          
           {/* HEADING */}
-          <div className="mb-10 pt-5">
+          <div className="mb-10">
             <h1 className="text-3xl font-semibold text-[#0D2D44] mb-2">
               Create account
             </h1>
@@ -126,6 +126,19 @@ export default function AquaRegister() {
               </button>
             </div>
 
+            {password.length > 0 && (
+              <div className="space-y-2 rounded-lg border border-[#D7E8F2] bg-[#F8FCFF] p-3 text-xs text-[#2E5470]">
+                <p className="font-semibold text-[#0D2D44]">Password strength requirements</p>
+                <ul className="space-y-1">
+                  {passwordRuleResults.map((rule) => (
+                    <li key={rule.label} className={rule.passed ? "text-[#16A34A]" : "text-[#B45309]"}>
+                      {rule.passed ? "✓" : "•"} {rule.label}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
             {/* CONFIRM PASSWORD */}
             <div className="relative">
               <input
@@ -146,19 +159,6 @@ export default function AquaRegister() {
                 {showConfirm ? "Hide" : "Show"}
               </button>
             </div>
-
-            {password.length > 0 && (
-              <div className="space-y-2 rounded-lg border border-[#D7E8F2] bg-[#F8FCFF] p-3 text-xs text-[#2E5470]">
-                <p className="font-semibold text-[#0D2D44]">Password strength requirements</p>
-                <ul className="space-y-1">
-                  {passwordRuleResults.map((rule) => (
-                    <li key={rule.label} className={rule.passed ? "text-[#16A34A]" : "text-[#B45309]"}>
-                      {rule.passed ? "✓" : "•"} {rule.label}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
 
             {confirmPassword.length > 0 && (
               <p
@@ -231,6 +231,7 @@ export default function AquaRegister() {
           <img src={bgImg} alt="visual" className="w-[80%] object-contain relative z-10" />
         </div>
       </div>
+
     </div>
   );
 }

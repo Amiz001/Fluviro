@@ -37,9 +37,6 @@ export default function AquaLogin() {
         {/* LEFT PANEL */}
         <div className="w-1/2 flex flex-col justify-center px-16">
 
-          {/* BRAND */}
-          <p className="text-sm text-[#4A9DBD] mb-10">AquaTrack</p>
-
           {/* HEADING */}
           <div className="mb-10">
             <h1 className="text-3xl font-semibold text-[#0D2D44] mb-2">

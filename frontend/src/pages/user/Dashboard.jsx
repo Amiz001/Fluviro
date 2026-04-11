@@ -26,8 +26,35 @@ const DASHBOARD_CARDS = [
     className: "bg-white text-[#1C1C1C]",
   },
   {
-    title: "Points Earned",
-    className: "bg-white text-[#1C1C1C]",
+    title: "Tips",
+    className: "text-white",
+  },
+];
+
+const CONSERVATION_TIPS = [
+  {
+    type: "Water Usage",
+    title: "Track Hidden Leaks Weekly",
+    description:
+      "Check taps, flush tanks, and outdoor lines every week. Fixing one small leak can save significant water each month.",
+  },
+  {
+    type: "Water Usage",
+    title: "Use Full Loads Only",
+    description:
+      "Run washing machines and dishwashers only with full loads to reduce water and energy use per cycle.",
+  },
+  {
+    type: "Water Quality",
+    title: "Avoid Chemical Drain Disposal",
+    description:
+      "Never pour paint, oil, or harsh cleaners into drains. Use approved disposal points to protect household water quality.",
+  },
+  {
+    type: "Water Quality",
+    title: "Clean Tanks And Filters Monthly",
+    description:
+      "Schedule monthly cleaning for storage tanks and filters to lower contamination risk and keep water quality stable.",
   },
 ];
 
@@ -82,7 +109,16 @@ export default function Dashboard() {
   const [activitiesLoading, setActivitiesLoading] = useState(false);
   const [reminders, setReminders] = useState([]);
   const [remindersLoading, setRemindersLoading] = useState(false);
+  const [tipIndex, setTipIndex] = useState(0);
   const { user, isAuthenticated, isInitializing } = useAuth();
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setTipIndex((prev) => (prev + 1) % CONSERVATION_TIPS.length);
+    }, 4500);
+
+    return () => clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     const loadSummary = async () => {
@@ -313,6 +349,7 @@ export default function Dashboard() {
     latestAiSuggestion?.ecoFriendly_alternative?.suggestion || "";
   const aiSuggestionSource =
     latestAiSuggestion?.activityId?.name || latestAiSuggestion?.name || "";
+  const activeTip = CONSERVATION_TIPS[tipIndex];
 
   return (
     <div className="flex flex-col gap-5 px-10 py-6">
@@ -322,12 +359,22 @@ export default function Dashboard() {
           <div
             key={i}
             className={`rounded-2xl p-6 card-lift min-h-[180px] ${card.className}`}
+            style={
+              i === 3
+                ? {
+                    background:
+                      "linear-gradient(135deg,#00244f 0%,#00377F 55%,#1055a8 100%)",
+                  }
+                : undefined
+            }
           >
-            <h3
-              className={`text-sm font-semibold mb-4 ${i === 0 ? "text-blue-200" : "text-gray-500"}`}
-            >
-              {card.title}
-            </h3>
+            {i !== 3 && (
+              <h3
+                className={`text-sm font-semibold mb-4 ${i === 0 ? "text-blue-200" : "text-gray-500"}`}
+              >
+                {card.title}
+              </h3>
+            )}
             {i === 0 ? (
               <>
                 <p className="text-5xl font-bold tracking-tight text-white">
@@ -416,6 +463,36 @@ export default function Dashboard() {
                   </div>
                 </div>
               )
+            ) : null}
+
+            {i === 3 ? (
+              <div className=" flex h-[128px] flex-col justify-between rounded-xl bg-transparent">
+                <div>
+                  <span className="inline-flex rounded-full bg-white/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-blue-100">
+                    {activeTip.type}
+                  </span>
+                  <p className="mt-2 text-sm font-bold text-white">
+                    {activeTip.title}
+                  </p>
+                  <p className="mt-1 text-xs leading-relaxed text-blue-100/85">
+                    {activeTip.description}
+                  </p>
+                </div>
+
+                <div className="mt-3 flex items-center gap-1.5">
+                  {CONSERVATION_TIPS.map((_, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      aria-label={`Show tip ${idx + 1}`}
+                      onClick={() => setTipIndex(idx)}
+                      className={`h-1.5 rounded-full transition-all ${
+                        idx === tipIndex ? "w-6 bg-white" : "w-2 bg-white/40"
+                      }`}
+                    />
+                  ))}
+                </div>
+              </div>
             ) : null}
           </div>
         ))}

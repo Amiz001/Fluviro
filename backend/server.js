@@ -48,6 +48,8 @@ const PORT = process.env.PORT || 8070;
 if (!process.env.VERCEL) {
 	app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
 	startReminderScheduler();
+} else {
+	console.warn("Reminder scheduler is disabled on Vercel runtime. Use a cron/worker to trigger reminder checks.");
 }
 
 export default app;

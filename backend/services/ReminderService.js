@@ -9,7 +9,6 @@ import * as notificationService from "./NotificationService.js";
 
 const TIMEZONE = "Asia/Colombo";
 
-
 // Normalize different input types into a single boolean flag.
 const isEnabledFlag = (value) => {
   if (typeof value === "boolean") return value;
@@ -19,6 +18,83 @@ const isEnabledFlag = (value) => {
     return ["true", "1", "yes", "on"].includes(normalized);
   }
   return false;
+};
+
+const escapeHtml = (value) =>
+  String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/\"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+
+const buildReminderEmailTemplate = ({
+  userName,
+  reminderTitle,
+  scheduledLabel,
+  reminderMessage,
+  locationLabel,
+  meterName,
+  isRainAlert,
+}) => {
+  const safeName = escapeHtml(userName);
+  const safeTitle = escapeHtml(reminderTitle);
+  const safeTime = escapeHtml(scheduledLabel);
+  const safeMessage = escapeHtml(reminderMessage);
+  const safeLocation = escapeHtml(locationLabel);
+  const safeMeter = escapeHtml(meterName || "Not specified");
+
+  return `
+    <div style="margin:0;padding:24px;background:#F1F2FC;font-family:Arial,sans-serif;color:#1C1C1C;">
+      <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="max-width:640px;margin:0 auto;background:#ffffff;border:1px solid #E6FAFF;border-radius:12px;overflow:hidden;">
+        <tr>
+          <td style="background:#00377F;padding:20px 24px 16px;">
+            <div style="font-size:11px;letter-spacing:1px;text-transform:uppercase;color:#E6FAFF;opacity:0.9;">Reminder email</div>
+            <div style="margin-top:6px;font-size:24px;line-height:1.25;font-weight:700;color:#FFFFFF;">Water Reminder</div>
+          </td>
+        </tr>
+        <tr>
+          <td style="height:4px;background:#2695EB;font-size:0;line-height:0;">&nbsp;</td>
+        </tr>
+        <tr>
+          <td style="padding:22px 24px 8px;">
+            <p style="margin:0 0 12px;font-size:14px;color:#1C1C1C;">Hello ${safeName},</p>
+            <p style="margin:0 0 14px;font-size:14px;color:#1C1C1C;line-height:1.6;">Your scheduled reminder is due now.${isRainAlert ? " Rain is expected soon, so please plan ahead." : ""}</p>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:0 24px 12px;">
+            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border:1px solid #E6FAFF;border-radius:10px;overflow:hidden;">
+              <tr>
+                <td style="background:#F1F2FC;padding:10px 14px;font-size:11px;color:#2695EB;text-transform:uppercase;letter-spacing:0.8px;font-weight:700;">Reminder Summary</td>
+              </tr>
+              <tr>
+                <td style="padding:14px;background:#FFFFFF;">
+                  <p style="margin:0 0 8px;font-size:14px;"><strong>Title:</strong> ${safeTitle}</p>
+                  <p style="margin:0 0 8px;font-size:14px;"><strong>Scheduled Time:</strong> ${safeTime}</p>
+                  <p style="margin:0 0 8px;font-size:14px;"><strong>Meter:</strong> ${safeMeter}</p>
+                  <p style="margin:0 0 8px;font-size:14px;"><strong>Location:</strong> ${safeLocation}</p>
+                  <p style="margin:0;font-size:14px;line-height:1.6;"><strong>Message:</strong> ${safeMessage}</p>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:6px 24px 24px;">
+            <div style="background:#00377F;border-radius:8px;padding:10px 14px;color:#FFFFFF;font-size:13px;">
+              Keep conserving water with Fluviro.
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <td style="background:#F1F2FC;padding:12px 24px;font-size:11px;color:#1C1C1C;opacity:0.7;">
+            This is a system-generated reminder email.
+          </td>
+        </tr>
+      </table>
+    </div>
+  `;
 };
 
 // Fetch 5-day/3-hour forecast data for a location.
@@ -85,7 +161,10 @@ export const getCurrentWeatherForUser = async (userId) => {
   }
 
   try {
-    const weather = await fetchCurrentWeather({ lat: resolved.lat, lon: resolved.lon });
+    const weather = await fetchCurrentWeather({
+      lat: resolved.lat,
+      lon: resolved.lon,
+    });
 
     return {
       hasLocation: true,
@@ -99,10 +178,14 @@ export const getCurrentWeatherForUser = async (userId) => {
         country: weather?.sys?.country || null,
       },
       weather: {
-        tempC: typeof weather?.main?.temp === "number" ? Math.round(weather.main.temp) : null,
-        feelsLike: typeof weather?.main?.feels_like === "number"
-          ? Math.round(weather.main.feels_like)
-          : null,
+        tempC:
+          typeof weather?.main?.temp === "number"
+            ? Math.round(weather.main.temp)
+            : null,
+        feelsLike:
+          typeof weather?.main?.feels_like === "number"
+            ? Math.round(weather.main.feels_like)
+            : null,
         condition: weather?.weather?.[0]?.main || null,
         description: weather?.weather?.[0]?.description || null,
       },
@@ -197,8 +280,13 @@ const getScheduledDateTime = (time, dateText = null) => {
     .toJSDate();
 };
 
-  // Decide whether a reminder should trigger at the current moment.
-const isTimeToNotify = (reminder, scheduledTime, currentTime, toleranceMinutes = 1) => {
+// Decide whether a reminder should trigger at the current moment.
+const isTimeToNotify = (
+  reminder,
+  scheduledTime,
+  currentTime,
+  toleranceMinutes = 1,
+) => {
   const scheduled = DateTime.fromJSDate(scheduledTime).setZone(TIMEZONE);
   const current = DateTime.fromJSDate(currentTime).setZone(TIMEZONE);
 
@@ -226,17 +314,23 @@ export const startReminderScheduler = () => {
         $or: [{ date: todayDate }, { day: todayName }],
       });
 
-      
       // Process each matching reminder for the current day.
       for (const reminder of reminders) {
         const reminderTime = reminder.time || reminder.scheduledTime;
-        const reminderMessage = reminder.notes || reminder.message || reminder.title;
-        const scheduledDateTime = getScheduledDateTime(reminderTime, reminder.date || null);
+        const reminderMessage =
+          reminder.notes || reminder.message || reminder.title;
+        const scheduledDateTime = getScheduledDateTime(
+          reminderTime,
+          reminder.date || null,
+        );
 
         if (!scheduledDateTime) continue;
         if (!isTimeToNotify(reminder, scheduledDateTime, now, 1)) continue;
 
-        const startToday = DateTime.now().setZone(TIMEZONE).startOf("day").toJSDate();
+        const startToday = DateTime.now()
+          .setZone(TIMEZONE)
+          .startOf("day")
+          .toJSDate();
 
         const exists = await Notification.findOne({
           reminderId: reminder._id,
@@ -245,13 +339,14 @@ export const startReminderScheduler = () => {
 
         if (exists) continue;
 
-
         // Use reminder location first; fallback to latest meter location.
         let { lat, lon, locationName } = reminder.location || {};
         let meterName = reminder.meterName || null;
 
         if (lat == null || lon == null) {
-          const meter = await WaterMeter.findOne({ userId: reminder.userId }).sort({ _id: -1 });
+          const meter = await WaterMeter.findOne({
+            userId: reminder.userId,
+          }).sort({ _id: -1 });
           if (meter?.location?.lat != null && meter?.location?.lon != null) {
             lat = meter.location.lat;
             lon = meter.location.lon;
@@ -271,7 +366,7 @@ export const startReminderScheduler = () => {
 
         const locationLabel = locationName || `${lat}, ${lon}`;
 
-  // Create in-app notification record.
+        // Create in-app notification record.
         await notificationService.createNotification({
           userId: reminder.userId,
           reminderId: reminder._id,
@@ -295,17 +390,21 @@ export const startReminderScheduler = () => {
             if (user?.email) {
               const userName = user.fname || "User";
               const emailSubject = `Water Reminder: ${reminder.title}`;
-              const emailBody = `
-                <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #111827;">
-                  <h2 style="margin: 0 0 12px; color: #0f172a;">Reminder Alert</h2>
-                  <p>Hello ${userName},</p>
-                  <p>Your scheduled reminder is due now.</p>
-                  <p><strong>Title:</strong> ${reminder.title}</p>
-                  <p><strong>Time:</strong> ${reminderTime}</p>
-                  <p><strong>Message:</strong> ${weather.rain ? `Rain expected within 12 hours (${weather.probability}%).` : reminderMessage}</p>
-                  <p><strong>Location:</strong> ${locationLabel}</p>
-                </div>
-              `;
+              const scheduledLabel = DateTime.fromJSDate(scheduledDateTime)
+                .setZone(TIMEZONE)
+                .toFormat("dd LLL yyyy, hh:mm a");
+              const finalMessage = weather.rain
+                ? `Rain expected within 12 hours (${weather.probability}%).`
+                : reminderMessage;
+              const emailBody = buildReminderEmailTemplate({
+                userName,
+                reminderTitle: reminder.title,
+                scheduledLabel,
+                reminderMessage: finalMessage,
+                locationLabel,
+                meterName,
+                isRainAlert: weather.rain,
+              });
 
               await sendMail(user.email, emailSubject, emailBody);
             } else {

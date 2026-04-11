@@ -177,7 +177,7 @@ export default function BillCalculationScreen() {
                         month: parseInt(e.target.value),
                       }))
                     }
-                    className="w-full bg-[#F1F2FC] border border-[#E6FAFF] rounded-xl px-4 py-3 text-sm text-[#1C1C1C] focus:outline-none focus:border-[#2695EB] focus:ring-2 focus:ring-[#E6FAFF] transition"
+                    className="w-full bg-gray-100 border border-[#E6FAFF] rounded-xl px-4 py-3 text-sm text-[#1C1C1C] focus:outline-none focus:border-[#2695EB] focus:ring-2 focus:ring-[#E6FAFF] transition"
                   >
                     {MONTHS.map((month, index) => (
                       <option key={index} value={index + 1}>
@@ -200,7 +200,7 @@ export default function BillCalculationScreen() {
                         meterName: e.target.value,
                       }))
                     }
-                    className="w-full bg-[#F1F2FC] border border-[#E6FAFF] rounded-xl px-4 py-3 text-sm text-[#1C1C1C] focus:outline-none focus:border-[#2695EB] focus:ring-2 focus:ring-[#E6FAFF] transition"
+                    className="w-full bg-gray-100 border border-[#E6FAFF] rounded-xl px-4 py-3 text-sm text-[#1C1C1C] focus:outline-none focus:border-[#2695EB] focus:ring-2 focus:ring-[#E6FAFF] transition"
                   >
                     <option value="">Choose a meter...</option>
                     {waterMeters.map((meter, index) => (
@@ -258,7 +258,7 @@ export default function BillCalculationScreen() {
                   <button
                     type="button"
                     onClick={handleReset}
-                    className="px-5 bg-[#F1F2FC] border border-[#E6FAFF] text-[#1C1C1C] text-sm font-medium py-3 rounded-xl hover:bg-[#E6FAFF] transition-colors"
+                    className="px-5 bg-gray-100 border border-[#E6FAFF] text-[#1C1C1C] text-sm font-medium py-3 rounded-xl hover:bg-[#E6FAFF] transition-colors"
                   >
                     Reset
                   </button>
