@@ -104,9 +104,9 @@ npm test
 Tests individual functions and controllers in isolation using **Jest**.
 
 
-## Deployment
+## Deployment [Detailed report is inlcuded]
 
-### Backend Deployment – [Render / Railway]
+### Backend Deployment – [Vercel]
 
 1. Push code to GitHub.
 2. Connect the repository to [Vercel].
@@ -117,7 +117,7 @@ Tests individual functions and controllers in isolation using **Jest**.
 
 ---
 
-### Frontend Deployment – [Vercel / Netlify]
+### Frontend Deployment – [Vercel]
 
 1. Push frontend code to GitHub.
 2. Connect the repository to [Vercel].
