@@ -1016,7 +1016,7 @@ export default function Landing() {
                          px-14 py-10 flex items-center justify-between"
       >
         <a href="#home" className="">
-          <img src="./fluviro.png" className="w-30" />
+          <h1 className="text-2xl capitalize font-black">Fluviro</h1>
         </a>
         <div className="flex gap-7">
           {["Privacy", "Terms", "Contact", "Blog"].map((l) => (
