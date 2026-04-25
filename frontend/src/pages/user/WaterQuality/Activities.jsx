@@ -658,6 +658,8 @@ export default function ActivitiesPage({setModalOpen}){
     setActLoad(true);
     try {
       const res = await userAPI.deleteUserActivity(id);
+      console.log("res: " + res?.data)
+      console.log("res message: " + res?.data?.message)
 
       if (res?.data?.message !== "User activity deleted successfully") {
         setToast("Failed to delete user activity");
@@ -666,7 +668,6 @@ export default function ActivitiesPage({setModalOpen}){
 
       setToast("User activity deleted successfully");
       setModal(null)
-      setModalOpen(false)
       
       // Refetch user activities after successful delete
       await fetchUserActivities();
